@@ -28,6 +28,7 @@ ArthaDesk is the application built around that research. In the paper, EAF-HAT r
 * **PatternLens (charts).** Candlestick charts for 54 Indian instruments with clear pattern rules, Supertrend, MACD, support and resistance zones, and an assistant that answers only from saved evidence.
 * **News sentiment (EAF-HAT).** Links stories to listed companies, scores the tone for each company, and explains the overall reading with exact arithmetic. It leaves a story without a label when the model is not sure.
 * **Investor Learning Centre.** 24 lessons in English and Hindi with quizzes.
+* **Watchlist.** Star up to 20 instruments and see price, day change, news tone, EAF-HAT confidence, the latest candle pattern and whether the tone has changed since you last looked. The list stays in your browser. It has no accounts, no portfolio import and no e-mail or push alerts.
 
 It shows no price targets and no chance of success, because our replays found no dependable trading edge.
 

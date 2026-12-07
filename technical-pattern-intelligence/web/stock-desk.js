@@ -1,6 +1,8 @@
 /* A single selected stock drives chart, technical discussion and news evidence. */
 (() => {
-  const q=s=>document.querySelector(s),v=ArthaNewsView,e=v.escape,R=ArthaNewsReader,C=ArthaNewsCharts;
+  const q=s=>document.querySelector(s),v=ArthaNewsView,e=v.escape,R=ArthaNewsReader,C=ArthaNewsCharts,W=ArthaWatchlist;
+  const watch=W.createStore(()=>window.localStorage);
+  let railView='all',watchSummary=null,watchPhase='loading',watchController=null,watchTimer=null;
   const desk=q('.analysis-dock'),news=q('#news-hub');
   let instruments=[],quotes=new Map(),selected=q('#symbol').value,stock=null,pane='technical',newsFilter='all',selectedChart=null;
   let openDial=null,newsController=null,newsGeneration=0,newsBusy=false,answerController=null,quoteBusy=false,searchTimer=null;
@@ -23,10 +25,10 @@
   q('#stock-news-question').before(prompts);
   desk.append(news,briefPane);
   const rail=document.createElement('aside');rail.className='market-rail';rail.setAttribute('aria-label','Market stocks');
-  rail.innerHTML='<h2>Markets</h2><p>Indian stocks & indices</p><p id="news-coverage-line" class="news-coverage-line">'+e(v.coverageLine())+'</p><div class="market-search"><label class="sr-only" for="market-search">Search stocks</label><input id="market-search" placeholder="Search stocks or symbols" autocomplete="off"></div><div id="market-list" class="market-list" role="list" aria-label="Stocks and indices"><p class="market-empty">Loading instruments…</p></div><footer id="market-board-status">Latest available provider bars.<br>Not exchange-tick quotes.</footer>';
+  rail.innerHTML='<h2>Markets</h2><p>Indian stocks & indices</p><p id="news-coverage-line" class="news-coverage-line">'+e(v.coverageLine())+'</p><div class="rail-views" role="group" aria-label="Markets view"><button type="button" data-rail-view="all" aria-pressed="true">All</button><button type="button" data-rail-view="watch" aria-pressed="false">Watchlist</button></div><p id="watch-status" class="watch-status" role="status"></p><div class="market-search"><label class="sr-only" for="market-search">Search stocks</label><input id="market-search" placeholder="Search stocks or symbols" autocomplete="off"></div><div id="market-list" class="market-list" role="list" aria-label="Stocks and indices"><p class="market-empty">Loading instruments…</p></div><footer id="market-board-status">Latest available provider bars.<br>Not exchange-tick quotes.</footer>';
   q('main').before(rail);
   const identity=q('.controls-panel > div');identity.querySelector('h1').id='selected-stock-name';
-  const price=document.createElement('div');price.className='selected-price';price.innerHTML='<span id="selected-stock-price">—</span><small id="selected-stock-change"></small><button type="button" id="selected-news-tag" class="selected-news-tag">News · loading</button>';identity.append(price);const freshness=document.createElement('p');freshness.id='selected-price-freshness';freshness.className='price-freshness';identity.append(freshness);const basis=document.createElement('div');basis.id='selected-price-basis';basis.className='price-basis';basis.setAttribute('aria-label','Headline price and chart bar close');basis.innerHTML='<p data-basis="headline"></p><p data-basis="chart"></p><p data-basis="comparison"></p>';identity.append(basis);
+  const price=document.createElement('div');price.className='selected-price';price.innerHTML='<span id="selected-stock-price">—</span><small id="selected-stock-change"></small><button type="button" id="selected-news-tag" class="selected-news-tag">News · loading</button>';identity.append(price);const headerStar=document.createElement('button');headerStar.type='button';headerStar.id='selected-star';headerStar.className='star';price.append(headerStar);const freshness=document.createElement('p');freshness.id='selected-price-freshness';freshness.className='price-freshness';identity.append(freshness);const basis=document.createElement('div');basis.id='selected-price-basis';basis.className='price-basis';basis.setAttribute('aria-label','Headline price and chart bar close');basis.innerHTML='<p data-basis="headline"></p><p data-basis="chart"></p><p data-basis="comparison"></p>';identity.append(basis);
   function showPane(name){
     pane=['technical','news','brief'].includes(name)?name:'technical';
     technical.hidden=pane!=='technical';news.hidden=pane!=='news';briefPane.hidden=pane!=='brief';
@@ -35,13 +37,17 @@
   tabs.addEventListener('click',event=>{const button=event.target.closest('[data-desk-pane]');if(button)showPane(button.dataset.deskPane);});
   tabs.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const names=['technical','news','brief'];showPane(event.key==='Home'?'technical':event.key==='End'?'brief':names[(names.indexOf(pane)+(event.key==='ArrowRight'?1:2))%3]);q(`#desk-${pane}-tab`).focus();});
   q('#selected-news-tag').addEventListener('click',()=>showPane('news'));
-  function visibleInstruments(){const query=q('#market-search').value.trim().toLowerCase();return instruments.filter(s=>!query||`${s.symbol} ${s.name}`.toLowerCase().includes(query));}
+  function visibleInstruments(){const query=q('#market-search').value.trim().toLowerCase();return instruments.filter(s=>(railView!=='watch'||watch.has(s.symbol))&&(!query||`${s.symbol} ${s.name}`.toLowerCase().includes(query)));}
+  const instrumentName=symbol=>instruments.find(s=>s.symbol===symbol)?.name||symbol;
+  function starState(button,symbol){const on=watch.has(symbol),known=instruments.some(s=>s.symbol===symbol);button.hidden=!known;button.dataset.star=symbol;button.textContent=on?'★':'☆';button.classList.toggle('is-on',on);button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',(on?'Remove ':'Add ')+instrumentName(symbol)+(on?' from watchlist':' to watchlist'));button.title=button.getAttribute('aria-label');}
   function renderMarket(){
     const items=visibleInstruments();
     q('#market-list').innerHTML=items.length?items.map(item=>{
       const quote=quotes.get(item.symbol),direction=quote?.change_percent>0?'bullish':quote?.change_percent<0?'bearish':'';
-      return `<div role="listitem"><button type="button" class="market-row ${selected===item.symbol?'selected':''}" data-market-symbol="${e(item.symbol)}" aria-label="Open ${e(item.name)}" aria-pressed="${selected===item.symbol}" title="${e(quoteDescription(quote))}"><span><strong>${e(item.name)}</strong><small>${e(item.symbol.replace('.NS',''))}</small></span><span class="market-price">${money(quote?.price)}<small class="${direction}">${quote?.price!=null?signed(quote.change_percent)+'%':quote?.status==='refresh_pending'?'Updating…':quote?.status==='unavailable'?'Unavailable':'Select to load'}</small></span></button></div>`;
-    }).join(''):'<p class="market-empty">No directory match. Use the chart Symbol field for another valid NSE ticker.</p>';
+      const starred=watch.has(item.symbol),starLabel=`${starred?'Remove':'Add'} ${item.name} ${starred?'from':'to'} watchlist`;
+      return `<div role="listitem" class="market-item"><button type="button" class="market-row ${selected===item.symbol?'selected':''}" data-market-symbol="${e(item.symbol)}" aria-label="Open ${e(item.name)}" aria-pressed="${selected===item.symbol}" title="${e(quoteDescription(quote))}"><span><strong>${e(item.name)}</strong><small>${e(item.symbol.replace('.NS',''))}</small></span><span class="market-price">${money(quote?.price)}<small class="${direction}">${quote?.price!=null?signed(quote.change_percent)+'%':quote?.status==='refresh_pending'?'Updating…':quote?.status==='unavailable'?'Unavailable':'Select to load'}</small></span></button><button type="button" class="star ${starred?'is-on':''}" data-star="${e(item.symbol)}" aria-pressed="${starred}" aria-label="${e(starLabel)}" title="${e(starLabel)}">${starred?'★':'☆'}</button></div>`;
+    }).join(''):`<p class="market-empty">${railView==='watch'&&!watch.symbols().length?'Star a stock to follow it here.':'No directory match. Use the chart Symbol field for another valid NSE ticker.'}</p>`;
+    q('[data-rail-view="watch"]').textContent=`Watchlist (${watch.symbols().length})`;
   }
   function quoteDescription(quote){
     if(!quote)return 'Waiting for the first price check.';
@@ -59,6 +65,7 @@
   function renderIdentity(){
     const item=instruments.find(s=>s.symbol===selected),quote=quotes.get(selected);
     q('#selected-stock-name').textContent=item?.name||selected;
+    starState(q('#selected-star'),selected);
     const bitcoin=selected==='BTC-USD',index=selected.startsWith('^');
     identity.querySelector('.eyebrow').textContent=(bitcoin?'COINBASE · 24/7 FEED TEST':index?'INDEX':selected.endsWith('.BO')?'BSE':'NSE')+' · '+selected.replace(/\.(NS|BO)$/,'');
     const prefix=bitcoin?'$':index?'':'₹',suffix=index?' pts':'';
@@ -110,7 +117,56 @@
     if(!['#workspace','#news',''].includes(location.hash))location.hash='workspace';
     beginScope(symbol);if(!state.busy)runAnalysis();refreshQuotes();
   }
-  rail.addEventListener('click',event=>{const button=event.target.closest('[data-market-symbol]');if(button)selectStock(button.dataset.marketSymbol);});
+  rail.addEventListener('click',event=>{const button=event.target.closest('[data-market-symbol]');if(button){if(railView==='watch')setRailView('all');selectStock(button.dataset.marketSymbol);}});
+
+  // ---- watchlist: kept in this browser; the server only receives the symbols to summarise. ----
+  const watchView=document.createElement('section');watchView.id='watchlist-view';watchView.hidden=true;watchView.setAttribute('aria-labelledby','watchlist-title');
+  q('main').prepend(watchView);
+  const watchSymbols=()=>watch.symbols().filter(s=>!instruments.length||instruments.some(i=>i.symbol===s));
+  function renderWatch(){
+    if(railView!=='watch')return;
+    const held=watchView.contains(document.activeElement)?document.activeElement.dataset.focusKey:null;
+    const items=watch.list().filter(item=>watchSymbols().includes(item.symbol));
+    watchView.innerHTML=W.overview({items,summary:watchSummary,phase:watchPhase,persistent:watch.persistent,tableOpen:watchView.querySelector('#wl-table')?.open});
+    if(held)[...watchView.querySelectorAll('[data-focus-key]')].find(node=>node.dataset.focusKey===held)?.focus({preventScroll:true});
+  }
+  async function loadWatch(){
+    clearTimeout(watchTimer);watchController?.abort();
+    if(railView!=='watch'||!active()||!instruments.length)return;
+    const symbols=watchSymbols();if(!symbols.length){renderWatch();return;}
+    const controller=watchController=new AbortController(),timeout=setTimeout(()=>controller.abort(),45000);
+    let wait=60000;
+    try{
+      const response=await fetch('/api/watchlist/summary?symbols='+encodeURIComponent(symbols.join(',')),{signal:controller.signal});
+      if(!response.ok)throw Error();
+      const data=await response.json();if(controller!==watchController)return;
+      watchSummary=data;watchPhase='ready';watch.observe(data.rows,data.as_of_utc);
+      if(data.rows.some(row=>row.scoring))wait=6000;
+    }catch{if(controller!==watchController)return;watchPhase='error';}
+    finally{clearTimeout(timeout);}
+    renderWatch();watchTimer=setTimeout(loadWatch,wait);
+  }
+  function setRailView(view){
+    railView=view==='watch'?'watch':'all';watchView.hidden=railView!=='watch';
+    for(const button of rail.querySelectorAll('[data-rail-view]'))button.setAttribute('aria-pressed',String(button.dataset.railView===railView));
+    q('#watch-status').textContent='';renderMarket();
+    if(railView==='watch'){renderWatch();loadWatch();refreshQuotes();window.scrollTo(0,0);}else{clearTimeout(watchTimer);watchController?.abort();}
+  }
+  function toggleStar(symbol){
+    const fromList=rail.contains(document.activeElement);
+    const result=watch.has(symbol)?(watch.remove(symbol),'removed'):watch.add(symbol);
+    q('#watch-status').textContent=result==='full'?`The watchlist holds ${W.LIMIT} at most. Remove one first.`:result==='removed'?instrumentName(symbol)+' removed from the watchlist.':result==='added'?instrumentName(symbol)+' added to the watchlist.':'';
+    renderMarket();renderIdentity();renderWatch();loadWatch();
+    if(fromList)rail.querySelector(`[data-star="${CSS.escape(symbol)}"]`)?.focus({preventScroll:true});
+  }
+  document.addEventListener('click',event=>{const star=event.target.closest('[data-star]');if(star)toggleStar(star.dataset.star);});
+  rail.addEventListener('click',event=>{const button=event.target.closest('[data-rail-view]');if(button)setRailView(button.dataset.railView);});
+  watchView.addEventListener('click',event=>{
+    const seen=event.target.closest('[data-wl-seen]');if(seen){watch.markSeen(seen.dataset.wlSeen);renderWatch();return;}
+    if(event.target.closest('[data-wl-retry]')){watchPhase='loading';renderWatch();loadWatch();return;}
+    if(event.target.closest('[data-star]'))return;
+    const row=event.target.closest('[data-wl-row]');if(row){setRailView('all');selectStock(row.dataset.wlRow);}
+  });
   q('#market-search').addEventListener('input',()=>{renderMarket();clearTimeout(searchTimer);searchTimer=setTimeout(refreshQuotes,400);});
   const modelNotice=(m,stories)=>{const work=v.scoringWork(m,stories),pending=work.queued+work.active;
     if(!m||m.state==='ready'&&!work.unfinished)return '';
@@ -182,11 +238,11 @@ const xai=`<details class="stock-xai" id="stock-xai"><summary>Explain the overal
   window.ArthaDesk={selectStock,showPane};showPane(location.hash==='#news'?'news':'technical');
   const oldShowPanel=window.PatternLensWorkspace.showPanel;window.PatternLensWorkspace.showPanel=name=>{showPane('technical');oldShowPanel(name);};
   async function initialize(){
-    try{const response=await fetch('/api/market');if(!response.ok)throw Error();instruments=(await response.json()).instruments;v.setDirectoryCount(instruments.length);document.querySelectorAll('#news-coverage-line,[data-coverage-line]').forEach(node=>{node.textContent=v.coverageLine();});renderMarket();renderIdentity();refreshQuotes();}catch{q('#market-list').innerHTML='<p class="market-empty">The stock directory is unavailable. Use the chart Symbol field.</p>';}
+    try{const response=await fetch('/api/market');if(!response.ok)throw Error();instruments=(await response.json()).instruments;v.setDirectoryCount(instruments.length);document.querySelectorAll('#news-coverage-line,[data-coverage-line]').forEach(node=>{node.textContent=v.coverageLine();});renderMarket();renderIdentity();refreshQuotes();loadWatch();}catch{q('#market-list').innerHTML='<p class="market-empty">The stock directory is unavailable. Use the chart Symbol field.</p>';}
     q('#stock-news-title').textContent=(instruments.find(s=>s.symbol===selected)?.name||selected)+' · news';loadNews();
   }
-  window.addEventListener('hashchange',()=>{if(active()){if(!stock)loadNews();refreshQuotes();}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){newsController?.abort();answerController?.abort();}else if(active()){loadNews();refreshQuotes();}});
+  window.addEventListener('hashchange',()=>{if(active()){if(!stock)loadNews();refreshQuotes();loadWatch();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){newsController?.abort();answerController?.abort();}else if(active()){loadNews();refreshQuotes();loadWatch();}});
   setInterval(()=>{if(active()&&!newsBusy)loadNews();},120000);setInterval(refreshQuotes,30000);
   initialize();
 })();

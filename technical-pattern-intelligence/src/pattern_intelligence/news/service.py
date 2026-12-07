@@ -202,7 +202,7 @@ class NewsService:
             finally:self.sentiment.backlog='queued'
         Thread(target=backlog,name='eafhat-backlog',daemon=True).start()
 
-    def brief(self,symbol=None,refresh=True):
+    def brief(self,symbol=None,refresh=True,remember=True,score_wait=None):
         symbol=resolve_query(symbol)
         if symbol and symbol!='ALL' and not re.fullmatch(r'\^(?:NSEI|NSEBANK)|[A-Z0-9&-]{1,29}\.NS',symbol):
             raise ValueError('Choose a listed company name, NSE symbol or NIFTY index from the suggestions.')
@@ -224,7 +224,9 @@ class NewsService:
             staged.append((item,links,published,age))
         # Queue every score this view needs at once, so the model scores them in batches.
         if hasattr(self.sentiment,'prime'):
-            self.sentiment.prime([self._job(item,entity) for item,links,_,_ in staged for entity in links])
+            jobs=[self._job(item,entity) for item,links,_,_ in staged for entity in links]
+            if score_wait is None:self.sentiment.prime(jobs)
+            else:self.sentiment.prime(jobs,wait_seconds=score_wait)
         for item,links,published,age in staged:
             sentiments=[]
             for entity in links:
@@ -316,7 +318,7 @@ class NewsService:
                          'entities':[[e['symbol'],e['sentiment']] for e in a['entities']]} for a in result['articles']],
             'watch':result['watch'],'citations':result['briefing']['citations'],
             'counts':[result['coverage']['matching_articles'],result['coverage']['unique_headline_clusters']]})
-        self._remember(result,now)
+        if remember:self._remember(result,now)
         return result
 
     def _remember(self,result,when):
@@ -325,10 +327,10 @@ class NewsService:
             self._snapshots.move_to_end(result['brief_id'])
             while len(self._snapshots)>24:self._snapshots.popitem(last=False)
 
-    def stock_brief(self,symbol,refresh=True):
+    def stock_brief(self,symbol,refresh=True,remember=True,score_wait=None):
         symbol=resolve_query(symbol)
         if symbol=='ALL':raise ValueError('Choose a stock or index for its news sentiment.')
-        brief=self.brief(symbol,refresh=refresh)
+        brief=self.brief(symbol,refresh=refresh,remember=remember,score_wait=score_wait)
         result=analyse_stock(brief)
         result.update({'model':brief['model'],'sources':brief['sources'],'coverage':brief['coverage'],
                        'query_coverage':brief['query_coverage'],'technical_news_fusion':brief['technical_news_fusion'],
@@ -344,7 +346,7 @@ class NewsService:
             **{key:result[key] for key in ('policy_version','entity_link_policy','window','overall','evidence_checks',
                                            'investor_brief','morning_brief','briefing')},
             'stories':[{key:story.get(key) for key in story_keys} for story in result['stories']]})
-        self._remember(result,datetime.now(timezone.utc))
+        if remember:self._remember(result,datetime.now(timezone.utc))
         return result
 
     def explain(self,brief_id,question):

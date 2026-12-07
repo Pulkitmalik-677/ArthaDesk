@@ -188,6 +188,8 @@ try {
                     if ($LASTEXITCODE -ne 0) { throw 'Chart library availability checks failed.' }
                     & node (Join-Path $ProjectRoot 'tests\price_labels.test.cjs')
                     if ($LASTEXITCODE -ne 0) { throw 'Price label checks failed.' }
+                    & node (Join-Path $ProjectRoot 'tests\watchlist.test.cjs')
+                    if ($LASTEXITCODE -ne 0) { throw 'Watchlist checks failed.' }
                 } else { Write-Host 'JavaScript checks skipped: Node.js is not installed (not required to run the dashboard).' }
             }
         }

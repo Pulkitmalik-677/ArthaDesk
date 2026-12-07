@@ -28,7 +28,7 @@ class MarketBoard:
     def catalog(self):
         order=list(DEFAULT_BOARD)+[s for s in ENTITIES if s not in DEFAULT_BOARD]
         return {'instruments':[{'symbol':s,'name':ENTITIES[s][0],'kind':'index' if s.startswith('^') else 'stock'} for s in order],
-                'personal_watchlist':False,'note':'Market directory, not a signed-in personal watchlist. Quotes use available provider bars, not exchange tick streaming.'}
+                'personal_watchlist':False,'note':'Market directory. Starred instruments are stored only in the browser, not on this server. Quotes use available provider bars, not exchange tick streaming.'}
 
     def quotes(self,query):
         symbols=list(dict.fromkeys(resolve_query(s) for s in query.split(',') if s.strip()))

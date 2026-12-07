@@ -49,6 +49,10 @@ The assistant answers from a frozen snapshot of what is on the screen and cites 
 
 A story with an unknown date or an uncertain score does not count. Missing evidence stays "unavailable"; it is never treated as neutral. If the model files are missing, no sentiment is shown.
 
+## Watchlist
+
+`web/watchlist.js` keeps up to 20 symbols in the browser's `localStorage` (`arthadesk.watchlist.v1`), with the tone band last seen for each; unreadable data is ignored. `GET /api/watchlist/summary` (`watchlist.py`) reads only saved daily bars and stored stories, and uses the News pane's rules for counted stories, confidence and snapshot IDs. It downloads nothing, and a missing value is returned as empty with a reason. Not included: accounts, portfolio import, e-mail or push alerts.
+
 ## Refresh timing
 
 * The stock rail checks every **30 seconds** while visible; selected-stock news checks every 120 seconds.

@@ -18,6 +18,7 @@ from .request_limits import RequestBudget, validate_public_scope
 from .news.service import NewsService
 from .market_board import MarketBoard,DEFAULT_BOARD
 from .analysis_work import AnalysisBusy
+from . import watchlist
 
 service = PatternIntelligenceService()
 news_service = NewsService()
@@ -63,7 +64,7 @@ request_budget = RequestBudget()
 
 @app.middleware('http')
 async def prevent_stale_workspace(request, call_next):
-    if request.url.path.startswith(("/api/chart/","/api/chat","/api/news","/api/market")) or request.url.path == "/scan":
+    if request.url.path.startswith(("/api/chart/","/api/chat","/api/news","/api/market","/api/watchlist")) or request.url.path == "/scan":
         if not allowed_origin(request.headers.get("origin"),request.headers.get("host","")):
             return JSONResponse({"detail":"Use the dashboard's own origin."},status_code=403)
         peer=request.client.host if request.client else "unknown"
@@ -110,6 +111,13 @@ def market_catalog():
 def market_quotes(symbols:str=Query(default=','.join(DEFAULT_BOARD),max_length=260)):
     try:return market_board.quotes(symbols)
     except ValueError as error:raise HTTPException(status_code=400,detail=str(error)) from error
+
+
+@app.get('/api/watchlist/summary')
+def watchlist_summary(symbols:str=Query(default='')):
+    try:chosen=watchlist.parse_symbols(symbols)
+    except ValueError as error:raise HTTPException(status_code=400,detail=str(error)) from error
+    return watchlist.summary(chosen,news_service,service.data_client)
 
 
 @app.get('/api/news/stock/{symbol}')

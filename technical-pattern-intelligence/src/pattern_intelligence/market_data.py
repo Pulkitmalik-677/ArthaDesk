@@ -609,6 +609,13 @@ class MarketDataRouter:
     def fetch(self, symbol: str, period: str = "2y", interval: str = "1d", cache: bool = True) -> pd.DataFrame:
         return self.fetch_with_metadata(symbol, period, interval, cache).data
 
+    def saved_bars(self, symbol: str, period: str = "2y", interval: str = "1d") -> tuple[pd.DataFrame, Path] | None:
+        """Bars this provider already saved, with their file, or None. Never downloads."""
+        spec = _interval_spec(interval)
+        path = self._client(symbol)._cache_path(symbol, spec["provider_interval"])
+        data = _read_cache(path) if path.exists() else None
+        return None if data is None else (_slice_period(_resample(data, spec["resample"]), period), path)
+
 
 def _interval_spec(interval: str) -> dict:
     normalised = interval.strip().lower()

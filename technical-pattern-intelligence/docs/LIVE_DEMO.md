@@ -40,6 +40,7 @@ If the helpers cause trouble, choose **ArthaDesk: Investor platform - plain (fal
 3. **News sentiment (1 minute).** Open **News sentiment** for a stock that has stories today. Open **Explain the overall sentiment** to show how each story adds up. Then show the **Morning brief** pane. A stock with no recent news shows an empty state; this is not a fault.
 4. **Chart assistant (1 minute).** In **Technical**, open **Chat**. Ask "What happened in past trends?" and then "Will it go up tomorrow?". It declines to forecast and explains the evidence instead.
 5. **Learn (1 minute).** Open the first lesson, answer the quiz, and switch to Hindi.
+6. **Watchlist (30 seconds).** Back in **Stocks**, star two or three stocks with ☆ and open **Watchlist** in **Markets**. Show the tone bar, the confidence and the latest pattern, then click a row to open that stock. The list is kept in this browser; there are no accounts, portfolio import or alerts outside the app.
 
 ## What the screen means
 
