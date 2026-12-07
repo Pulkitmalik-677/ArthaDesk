@@ -20,3 +20,35 @@ body[data-view=workspace] main{padding-left:228px}.market-rail{position:fixed;le
 .price-basis{max-width:560px;margin:4px 0 0}.price-basis p{font-size:10px;line-height:1.6;color:#8ca7b5;margin:1px 0}.price-basis.differs [data-basis=comparison]{color:#c9b98f}
 
 .desk-notice{margin:8px 0;padding:8px 10px;border:1px solid var(--line,#3b4658);border-left:3px solid #d4a017;border-radius:6px;font-size:.88rem;line-height:1.35}
+/* News sentiment dials and charts. Tone is shown by position, words and fill pattern, not by colour alone. */
+.news-dashboard{display:flex;flex-direction:column;gap:12px;margin:10px 0 14px;min-width:0;overflow-wrap:anywhere}.chart-defs{position:absolute;width:0;height:0}
+.dial-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}.dial-card,.news-chart,.dial-how{min-width:0;background:#121f28;border:1px solid #30444f;border-radius:8px;padding:10px}
+.dial-card h3,.news-chart h3,.dial-how h4{margin:0 0 7px;font-size:11px;font-weight:600;color:#c7dce2}
+.dial{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:6px}.dial:focus-visible,.timeline-hit:focus-visible,.chart-table summary:focus-visible,.chart-more summary:focus-visible,.about-model summary:focus-visible{outline:2px solid #9bd7bf;outline-offset:2px}
+.dial-hint{display:block;font-size:10px;color:#9fcec0;text-decoration:underline;padding:4px 0}
+.dial-svg,.chart-svg{display:block;width:100%;height:auto}.chart-svg text,.dial-svg text{font-family:inherit}
+.dial-arc{fill:none;stroke-width:18}.arc-negative{stroke:url(#nc-negative)}.arc-neutral{stroke:url(#nc-neutral)}.arc-positive{stroke:#3f9676}.arc-track{stroke:#2a3946}.arc-fill{stroke:#8f86e0}
+.dial-svg .arc-label{font-size:9px;font-weight:700;fill:#fff;paint-order:stroke;stroke:#101923;stroke-width:2px}.dial-needle{stroke:#f1f6f8;stroke-width:4;stroke-linecap:round}.dial-tick{stroke:#c7dce2;stroke-width:1.5}
+.dial-number{font-size:27px;font-weight:600;fill:#eef6f8}.dial-message{font-size:14px;font-weight:600;fill:#d7c9a8}.dial-under{font-size:11px;fill:#b3cbd4}.dial-end{font-size:9px;fill:#93abb9}
+.dial-svg.is-muted .dial-arc{opacity:.35}.dial-caption{margin:6px 0 0;font-size:10px;line-height:1.6;color:#9db5c1}
+.dial-how{font-size:11px;line-height:1.7;color:#b4c8d1}.dial-how[hidden]{display:none}.dial-how ol,.dial-how ul{padding-left:18px;margin:6px 0}.dial-how li{margin:0 0 9px}.dial-how li span{display:block;color:#93abb9;font-size:10px}.dial-how a{color:#9fcec0}.how-total{color:#e4eef0;font-weight:600}
+.chart-legend{display:flex;flex-wrap:wrap;gap:5px 12px;list-style:none;margin:7px 0 0;padding:0;font-size:10px;color:#b3cbd4}.chart-legend li{display:flex;align-items:center;gap:5px}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:2px}
+.fill-negative{fill:url(#nc-negative)}.fill-neutral{fill:url(#nc-neutral)}.fill-positive{fill:#3f9676}.fill-none{fill:url(#nc-none)}
+.swatch.fill-negative{background:repeating-linear-gradient(45deg,#e9a39b 0 2px,#b4574f 2px 5px)}.swatch.fill-neutral{background:radial-gradient(circle,#b9c9d4 1.3px,#5c7080 1.8px) 0 0/5px 5px}.swatch.fill-positive{background:#3f9676}.swatch.fill-none{background:repeating-linear-gradient(-45deg,#6c7f8c 0 1px,#18252f 1px 4px)}
+.timeline-plot{position:relative}.timeline-hit{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.band-positive{fill:#3f9676;opacity:.16}.band-negative{fill:#b4574f;opacity:.18}.zero-line{stroke:#8ca3b1;stroke-width:.8}.band-line{stroke:#607887;stroke-width:.7;stroke-dasharray:3 3}
+.dot{stroke:#0d161e;stroke-width:.8}.dot-positive{fill:#62c49c}.dot-negative{fill:#e88a80}.dot-neutral{fill:#b4c4ce}.dot-uncounted{fill:none;stroke:#b4c4ce;stroke-width:1}
+.chart-svg .axis{font-size:9px;fill:#93abb9}.chart-svg .axis-count{font-size:10px;font-weight:600;fill:#e4eef0}
+.timeline-readout,.news-chart-note,.chart-empty{margin:6px 0 0;font-size:10px;line-height:1.6;color:#9db5c1}.timeline-readout{color:#d0dfe3;min-height:3.2em}
+.moved-list{list-style:none;margin:0;padding:0}.moved-list li{margin:0 0 8px}.moved-title,.moved-value{display:block;font-size:10px;line-height:1.5;color:#c3d6dd}.moved-value{color:#93abb9}.chart-svg.moved-bar{height:9px}
+.funnel-track{fill:#22323d}.funnel-bar{fill:#6f9fc2}
+.chart-table,.chart-more,.about-model{margin-top:7px;font-size:10px;color:#b4c8d1}.chart-table summary,.chart-more summary,.about-model summary{cursor:pointer;color:#9fcec0;padding:3px 0}
+.chart-table table{width:100%;border-collapse:collapse;margin-top:5px;table-layout:fixed}.chart-table th,.chart-table td{border:1px solid #30444f;padding:4px;text-align:left;vertical-align:top;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.class-bar{margin:9px 0 0}.class-bar .chart-svg{height:7px}.class-bar p{margin:4px 0 0;font-size:10px;color:#9db5c1}
+.chart-model-note{margin:0;font-size:10px;line-height:1.7;color:#93abb9}.about-model{margin-top:-6px}.about-model p{margin:5px 0 0;line-height:1.7}
+@media(max-width:480px){.dial-row{grid-template-columns:minmax(0,1fr)}.dial{max-width:300px;margin:0 auto}}
+@media(max-width:700px){.dial-hint,.dial-caption,.chart-legend,.news-chart-note,.chart-table,.chart-more,.about-model,.timeline-readout,.class-bar p,.moved-title,.moved-value,.chart-model-note{font-size:12px}.chart-table th,.chart-table td{font-size:11px}.chart-table summary,.chart-more summary,.about-model summary{min-height:32px}.timeline-hit{width:26px;height:26px;margin:-13px 0 0 -13px}}
+@media(prefers-reduced-motion:reduce){.news-dashboard *{animation:none!important;transition:none!important}}
+/* One column: the chart card grows with its content instead of spilling over the pane below it. */
+@media(max-width:1000px){.terminal .chart-card{height:auto}}

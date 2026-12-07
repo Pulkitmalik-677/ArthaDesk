@@ -11,6 +11,25 @@ from .insights import story_brief,stock_brief as build_investor_brief
 
 WINDOWS=(24,48,72,168)
 POLICY='stock-news-v8:validated-spans:24-48-72-168h:12h-decay:abstain:investor-reading-brief-v4'
+LABELLED={'positive','negative','neutral'}
+MINIMUM_PAIRS=3  # below this the confidence dial shows no number
+
+
+def _left_out_reason(story):
+    """Why a listed story casts no vote."""
+    value=story['stock_sentiment'];state=value.get('scoring_state')
+    if state=='evidence_cut_off':return 'evidence cut off'
+    if state=='scoring':return 'still being scored'
+    if value.get('label','unavailable')=='unavailable':
+        return 'model not available' if state in {'not_available','loading','error'} else 'not scored'
+    if story['investor_brief']['relevance']['mention_only']:return 'passing mention only'
+    return 'no clear label from EAF-HAT'
+
+
+def _confidence(scored):
+    """Weighted mean of the highest class probability, over exactly the pairs and weights of the score."""
+    if not scored or any(not a['stock_sentiment'].get('class_scores') for a in scored):return None
+    return sum(a['weight']*max(a['stock_sentiment']['class_scores'].values()) for a in scored)
 
 
 def summarize_story(article,target=None):
@@ -43,13 +62,14 @@ def summarize_story(article,target=None):
 
 def analyse_stock(brief,now=None):
     now=now or datetime.now(timezone.utc)
-    symbol=brief['symbol'];dated=[];undated=[]
+    symbol=brief['symbol'];dated=[];undated=[];future=0
     for item in brief['articles']:
         entity=next((e for e in item['entities'] if e['symbol']==symbol),None)
         if not entity:continue
         if not item.get('published_at_utc'):undated.append(item);continue
         age=(now-datetime.fromisoformat(item['published_at_utc'])).total_seconds()/3600
-        if age<0 or age>WINDOWS[-1]:continue
+        if age<0:future+=1;continue
+        if age>WINDOWS[-1]:continue
         dated.append((item,entity,age))
     used=next((hours for hours in WINDOWS if any(age<=hours for _,_,age in dated)),None)
     selected=[row for row in dated if used is not None and row[2]<=used]
@@ -66,7 +86,7 @@ def analyse_stock(brief,now=None):
                'age_hours':round(age,4),'also_reported_by':[],'weight':0.,'contribution':0.}
         story['investor_brief']=story_brief(story,entity)
         groups[key]=story;stories.append(story)
-    scored=[a for a in stories if a['stock_sentiment'].get('label') in {'positive','negative','neutral'}
+    scored=[a for a in stories if a['stock_sentiment'].get('label') in LABELLED
             and a['stock_sentiment'].get('score') is not None
             and math.isfinite(a['stock_sentiment']['score'])]
     weights=[math.exp(-math.log(2)*a['age_hours']/12) for a in scored]
@@ -93,6 +113,18 @@ def analyse_stock(brief,now=None):
     else:window_note=f'No dated stories in the last 24 hours. Expanded to {used} hours; this is not a fresh 24-hour signal.'
     summary=(f"{len(stories)} distinct stories reviewed. News tone: {label.replace('_',' ')}. "
              f"{counts['bullish']} bullish, {counts['bearish']} bearish, {counts['neutral']} neutral and {counts['inconclusive']} inconclusive. "+window_note)
+    left={'older than the time window used':len(dated)-len(selected),'repeat of the same headline':len(selected)-len(stories),
+          'no publication time':len(undated),'dated in the future':future}
+    counted={a['id'] for a in scored}
+    for story in stories:
+        if story['id'] not in counted:
+            reason=_left_out_reason(story);left[reason]=left.get(reason,0)+1
+    coverage=brief.get('coverage') or {}
+    funnel={'fetched':coverage.get('stored_stories'),'listed_company':coverage.get('stories_naming_a_listed_company'),
+            'this_company':coverage.get('matching_articles'),'in_window':len(stories),
+            'scored':sum(bool(a['stock_sentiment'].get('class_scores')) for a in stories),
+            'labelled':sum((a['stock_sentiment'].get('underlying_model_label') or a['stock_sentiment'].get('label')) in LABELLED for a in stories),
+            'counted':len(scored)}
     window={'requested_hours':24,'used_hours':used,'expanded':used not in {None,24},'note':window_note,'undated_excluded':len(undated)}
     investor_brief=build_investor_brief(stories,symbol,window,label,reliability)
     return {'symbol':symbol,'as_of_utc':now.isoformat(),'policy_version':POLICY,
@@ -100,7 +132,9 @@ def analyse_stock(brief,now=None):
             'overall':{'label':label,'score':score,'score_scale':'-1 to +1 news tone, not price probability',
                 'stories':len(stories),'scored_stories':len(scored),'counts':counts,
                 'evidence_quality':'no_evidence' if not scored else 'limited_sample' if len(scored)<3 else 'descriptive_not_calibrated',
+                'confidence':{'value':_confidence(scored),'counted_pairs':len(scored),'minimum_pairs':MINIMUM_PAIRS},
                 'forecast_probability':None},
+            'funnel':funnel,'left_out':[{'reason':reason,'count':count} for reason,count in left.items() if count],
             'explanation':{'method':'exact_additive_news_attribution','formula':'score = sum(normalized_recency_weight × (P_positive − P_negative))',
                 'half_life_hours':12,'neutral_band':[-.15,.15],'drivers':drivers,
                 'contribution_sum':sum(a['contribution'] for a in scored),

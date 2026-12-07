@@ -1,9 +1,9 @@
 /* A single selected stock drives chart, technical discussion and news evidence. */
 (() => {
-  const q=s=>document.querySelector(s),v=ArthaNewsView,e=v.escape,R=ArthaNewsReader;
+  const q=s=>document.querySelector(s),v=ArthaNewsView,e=v.escape,R=ArthaNewsReader,C=ArthaNewsCharts;
   const desk=q('.analysis-dock'),news=q('#news-hub');
   let instruments=[],quotes=new Map(),selected=q('#symbol').value,stock=null,pane='technical',newsFilter='all',selectedChart=null;
-  let newsController=null,newsGeneration=0,newsBusy=false,answerController=null,quoteBusy=false,searchTimer=null;
+  let openDial=null,newsController=null,newsGeneration=0,newsBusy=false,answerController=null,quoteBusy=false,searchTimer=null;
   const money=n=>Number.isFinite(n)?new Intl.NumberFormat('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n):'—';
   const title=s=>({bullish:'Bullish',bearish:'Bearish',neutral:'Neutral',inconclusive:'Unclear',unavailable:'Not enough news'})[s]||s;
   const signed=n=>Number.isFinite(n)?`${n>0?'+':''}${n.toFixed(1)}`:'—';
@@ -98,7 +98,7 @@
   }
   function beginScope(symbol){
     if(selected===symbol&&stock)return;
-    selected=symbol;stock=null;selectedChart=null;answerController?.abort();q('#stock-news-answer').textContent='';newsFilter='all';
+    selected=symbol;stock=null;selectedChart=null;openDial=null;answerController?.abort();q('#stock-news-answer').textContent='';newsFilter='all';
     q('#selected-news-tag').textContent='News · loading';q('#selected-news-tag').className='selected-news-tag';
     q('#stock-news-title').textContent=(instruments.find(s=>s.symbol===symbol)?.name||symbol)+' · news';
     q('#stock-news-result').innerHTML='<p class="desk-loading">Reading this stock’s latest coverage…</p>';
@@ -122,16 +122,20 @@
   function renderStock(){
     const detailKey=d=>d.id||d.dataset.storyEvidence||d.dataset.readerDetail;
     const expanded=new Set([...news.querySelectorAll('details[open]')].map(detailKey).filter(Boolean)),scroll=news.scrollTop,briefScroll=briefPane.scrollTop;
+    // A refresh replaces the markup, so remember which chart control has the keyboard.
+    const held=news.contains(document.activeElement)?document.activeElement:null,focusKey=held?.dataset.focusKey,focusDetail=held?.tagName==='SUMMARY'?held.parentElement.id:'';
     const o=stock.overall,score=o.score;
     q('#selected-news-tag').textContent='News · '+title(o.label);q('#selected-news-tag').className='selected-news-tag tone-'+o.label;
     const drivers=stock.explanation.drivers;
 const xai=`<details class="stock-xai" id="stock-xai"><summary>Explain the overall sentiment</summary><p>Scored stories have a model tone score and a recency weight. Their contributions add up to the overall score; displayed figures are rounded. Uncertain or unavailable classifications have no vote.</p><div class="xai-formula">${score==null?'No aggregate score: insufficient classified evidence.':`Σ (story weight × story tone) = ${signed(stock.explanation.contribution_sum*100)}/100`}<br>Recency half-life: 12h · Neutral band: −15 to +15</div>${drivers.map(d=>`<div class="xai-driver">${link(d.url,d.title)}<p><span>Story tone ${signed(d.sentiment_score*100)}/100 · weight ${(d.recency_weight*100).toFixed(1)}%</span><strong class="${d.contribution<0?'bearish':'bullish'}">${signed(d.contribution*100)} points</strong></p><div class="driver-track"><i class="${d.contribution<0?'bearish':''}" style="width:${Math.min(100,Math.abs(d.contribution)*100)}%"></i></div></div>`).join('')}<p>Exact additive attribution over the news classifier, not a price-impact model. Exact duplicate headlines count once; differently worded reports may overlap. Neutral stories can have a small signed tone because the score compares positive and negative class scores. Scores and fixed thresholds are not calibrated forecasts.</p></details>`;
 
     const sourceDetails=`<details class="desk-source-details" id="stock-sources"><summary>Sources, model & limitations</summary><p>Active: ${stock.model.trained_model_available?'EAF-HAT, our entity-aware sentiment model':stock.model.state==='loading'?'EAF-HAT is loading':'EAF-HAT model not available, so no sentiment is shown'}. This model has not been independently validated on live reports. The briefing separates reported facts, reading context and unknown details. Sources are not independently fact-checked.</p>${stock.sources.map(s=>`<div class="desk-source-row"><strong>${e(s.name)}</strong>${e(s.status.replaceAll('_',' '))}${s.content_freshness?.status==='stale_dated_items'?' · stale dated content excluded':''}${s.content_freshness?.status==='undated_items_only'?' · publication time unknown; not included in today’s score':''}</div>`).join('')}<p>Personal research use. Full-article scraping and public redistribution are not enabled.</p></details>`;
-    q('#stock-news-result').innerHTML=modelNotice(stock.model,stock.stories)+R.result(stock,xai,sourceDetails,newsFilter);scheduleModelRetry();
+    q('#stock-news-result').innerHTML=modelNotice(stock.model,stock.stories)+C.dashboard(stock,openDial)+R.result(stock,xai,sourceDetails,newsFilter);scheduleModelRetry();
     briefPane.innerHTML=R.morning(stock,instruments.find(i=>i.symbol===selected)?.name||selected);
     for(const details of news.querySelectorAll('details'))details.open=expanded.has(detailKey(details));
     news.scrollTop=scroll;briefPane.scrollTop=briefScroll;
+    const again=focusKey?[...news.querySelectorAll('[data-focus-key]')].find(node=>node.dataset.focusKey===focusKey):focusDetail?news.querySelector('#'+CSS.escape(focusDetail)+'>summary'):null;
+    again?.focus({preventScroll:true});
   }
   async function loadNews(){
     if(!active())return;newsController?.abort();newsController=new AbortController();const own=++newsGeneration,scope=selected;newsBusy=true;
@@ -145,6 +149,21 @@ const xai=`<details class="stock-xai" id="stock-xai"><summary>Explain the overal
     finally{clearTimeout(timeout);if(own===newsGeneration)newsBusy=false;}
   }
   news.addEventListener('click',event=>{if(event.target.closest('[data-refresh-stock-news]'))loadNews();const prompt=event.target.closest('[data-news-prompt]'),story=event.target.closest('[data-explain-story]');if((prompt||story)&&stock&&!newsBusy){q('#stock-news-question-input').value=story?'Explain story '+story.dataset.explainStory:prompt.dataset.newsPrompt;q('#stock-news-question').requestSubmit();}});
+  news.addEventListener('click',event=>{
+    const dial=event.target.closest('[data-dial]');if(!dial)return;
+    openDial=openDial===dial.dataset.dial?null:dial.dataset.dial;
+    for(const button of news.querySelectorAll('[data-dial]'))button.setAttribute('aria-expanded',String(button.dataset.dial===openDial));
+    for(const kind of ['score','confidence']){const panel=q('#dial-how-'+kind);if(panel)panel.hidden=kind!==openDial;}
+  });
+  const readDot=event=>{const dot=event.target.closest('[data-readout]');if(dot)q('.timeline-readout').textContent=dot.dataset.readout;};
+  news.addEventListener('focusin',readDot);news.addEventListener('pointerover',readDot);news.addEventListener('click',readDot);
+  // One tab stop for the timeline; the arrow keys move between its dots.
+  news.addEventListener('keydown',event=>{
+    const dot=event.target.closest('.timeline-hit');if(!dot||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();const dots=[...news.querySelectorAll('.timeline-hit')],at=dots.indexOf(dot);
+    const next=dots[event.key==='Home'?0:event.key==='End'?dots.length-1:Math.min(dots.length-1,Math.max(0,at+(event.key==='ArrowRight'?1:-1)))];
+    for(const other of dots)other.tabIndex=other===next?0:-1;next.focus();
+  });
   news.addEventListener('change',event=>{if(event.target.id==='reader-news-filter'){newsFilter=event.target.value;renderStock();q('#reader-news-filter').focus();}});
   q('#stock-news-question').addEventListener('submit',async event=>{
     event.preventDefault();const question=q('#stock-news-question-input').value.trim();if(!question||!stock||newsBusy)return;

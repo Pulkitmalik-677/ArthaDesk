@@ -176,3 +176,95 @@ assert.equal(v.scoringWork({state:'not_available'},waitingStory).unfinished,fals
 assert.equal(v.scoringWork({state:'error'},waitingStory).unfinished,false);
 console.log('Scoring progress checks passed: queued, active, waiting stories and unavailable model.');
 
+// ---- dials and charts: drawing maths -----------------------------------------------------------
+const charts=require('../web/news-charts.js');
+assert.equal(charts.dialAngle(-100),0);assert.equal(charts.dialAngle(0),90);assert.equal(charts.dialAngle(100),180);
+assert.equal(charts.dialAngle(15),103.5);assert.equal(charts.dialAngle(-15),76.5);assert.equal(charts.dialAngle(400),180);
+assert.equal(charts.shareAngle(0),0);assert.equal(charts.shareAngle(.5),90);assert.equal(charts.shareAngle(1.4),180);
+assert.deepEqual(charts.point(100,96,76,0),[24,96]);assert.deepEqual(charts.point(100,96,76,90),[100,20]);assert.deepEqual(charts.point(100,96,76,180),[176,96]);
+assert.equal(charts.arc(100,96,76,0,180),'M 24 96 A 76 76 0 0 1 176 96');
+assert.deepEqual([charts.band(15),charts.band(15.1),charts.band(-15),charts.band(-15.1)],['neutral','positive','neutral','negative']);
+assert.equal(charts.signed(-0.04),'0.0');assert.equal(charts.signed(23.44),'+23.4');assert.equal(charts.percent(.7849),'78.5%');
+assert.deepEqual(charts.segments([1,0,3],100),[{x:0,width:25},{x:25,width:0},{x:25,width:75}]);
+assert.deepEqual(charts.segments([0,0],100),[{x:0,width:0},{x:0,width:0}]);
+assert.equal(charts.toneY(1),10);assert.equal(charts.toneY(0),74);assert.equal(charts.toneY(-1),138);
+
+// ---- dials and charts: the pane in its states ---------------------------------------------------
+const NOW='2026-12-07T12:00:00+00:00';
+function story(id,label,probs,weight,hours,extra={}){
+  const direction={positive:'bullish',negative:'bearish',neutral:'neutral',uncertain:'inconclusive',unavailable:'unavailable'}[label];
+  const score=probs?probs[2]-probs[0]:null;
+  return {id,title:'Story '+id,url:'https://example.com/'+id,source_name:'Publisher',published_at_utc:new Date(Date.parse(NOW)-hours*36e5).toISOString(),
+    weight,contribution:weight*(score||0),stock_sentiment:{label,direction,score,class_scores:probs?{negative:probs[0],neutral:probs[1],positive:probs[2]}:undefined,scoring_state:probs?'scored':'not_available',...extra}};
+}
+function pane(stories,{state='ready',scoring={queued:0,active:0},confidence=null}={}){
+  const counted=stories.filter(a=>a.weight>0),score=counted.length?counted.reduce((s,a)=>s+a.contribution,0):null;
+  const count=d=>stories.filter(a=>a.stock_sentiment.direction===d).length;
+  return {as_of_utc:NOW,window:{used_hours:24},stories,model:{state,scoring,model_version:state==='ready'?'sha256:'+'b865a64e'.repeat(8):null},
+    overall:{score,stories:stories.length,scored_stories:counted.length,counts:{bullish:count('bullish'),bearish:count('bearish'),neutral:count('neutral'),inconclusive:count('inconclusive'),unavailable:count('unavailable')},
+      confidence:{value:confidence,counted_pairs:counted.length,minimum_pairs:3}},
+    explanation:{drivers:counted.map(a=>({id:a.id,title:a.title,url:a.url,source:a.source_name,contribution:a.contribution,recency_weight:a.weight,sentiment_score:a.stock_sentiment.score}))},
+    left_out:stories.length>counted.length?[{reason:'no clear label from EAF-HAT',count:stories.length-counted.length}]:[],
+    funnel:{fetched:40,listed_company:20,this_company:stories.length+1,in_window:stories.length,scored:counted.length,labelled:counted.length,counted:counted.length}};
+}
+const dialText=(html,kind)=>html.slice(html.indexOf(`data-dial="${kind}"`),html.indexOf('</button>',html.indexOf(`data-dial="${kind}"`)));
+const three=[story('a','positive',[.1,.2,.7],.5,1),story('b','negative',[.8,.1,.1],.3,4),story('c','neutral',[.1,.8,.1],.2,9)];
+
+// Ready with data.
+const readyHtml=charts.dashboard(pane(three,{confidence:.75}));
+assert.ok(readyHtml.includes('data-news-state="ready"'));
+assert.ok(readyHtml.includes('Sentiment score +9.0 on a scale from -100 to +100, Neutral band, from 3 counted stories.'));
+assert.ok(readyHtml.includes('EAF-HAT confidence 75.0% on a scale from 0% to 100%, from 3 counted stories.'));
+assert.ok(readyHtml.includes('data-angle="98.1"'),'needle at 180 x (9 + 100) / 200');
+assert.ok(readyHtml.includes('data-angle="135"'),'75% of the half circle is filled');
+assert.ok(readyHtml.includes('Sum of weight × tone: +9.0'));assert.ok(readyHtml.includes('Weighted average of the largest class score: 75.0%'));
+assert.ok(readyHtml.includes(charts.CAPTION));assert.ok(readyHtml.includes(charts.ABOUT));assert.ok(readyHtml.includes('50%'));
+assert.ok(readyHtml.includes('checkpoint b865a64e'));assert.ok(!readyHtml.includes('b865a64eb865a64e'));
+assert.ok(readyHtml.includes('Tone mix: Negative 1, Neutral 1, Positive 1, No label 0.'));
+assert.ok(readyHtml.includes('Coverage funnel: Stories fetched 40, Linked to a listed company 20, Linked to this company 4'));
+assert.equal(charts.timePoints(pane(three)).length,3);
+for(const svg of readyHtml.match(/<svg[^>]*>/g))assert.ok(svg.includes('aria-hidden="true"')||(svg.includes('role="img"')&&svg.includes('aria-label=')),svg);
+for(const id of ['dial-table-score','dial-table-confidence','tone-mix-table','timeline-table','moved-table','funnel-table'])assert.ok(readyHtml.includes(`id="${id}"><summary>Show as table</summary>`),id);
+assert.ok(/id="dial-how-score"[^>]*hidden>/.test(readyHtml)&&!/id="dial-how-score"[^>]*hidden>/.test(charts.dashboard(pane(three,{confidence:.75}),'score')));
+assert.ok(!readyHtml.includes('Show all'),'no toggle for five stories or fewer');
+assert.ok(charts.moved(pane([...three,...['d','e','f'].map(id=>story(id,'positive',[.1,.1,.8],.1,2))])).includes('<summary>Show all 6</summary>'));
+
+// Too few stories: no confidence number, greyed.
+const fewHtml=charts.dashboard(pane(three.slice(0,2),{confidence:.77}));
+assert.ok(fewHtml.includes('data-news-state="few"'));
+assert.ok(dialText(fewHtml,'confidence').includes('Too few stories')&&dialText(fewHtml,'confidence').includes('is-muted'));
+assert.ok(!fewHtml.includes('77.0%'));assert.ok(fewHtml.includes('2 counted, 3 needed'));
+
+// Scoring in progress: the state and the queue instead of a confidence number.
+const scoringHtml=charts.dashboard(pane([...three,story('w','unavailable',null,0,1,{scoring_state:'scoring'})],{scoring:{queued:5,active:32},confidence:.75}));
+assert.ok(scoringHtml.includes('data-news-state="scoring"'));
+assert.ok(dialText(scoringHtml,'confidence').includes('Scoring')&&!scoringHtml.includes('75.0%'));
+assert.ok(scoringHtml.includes('Model queue: 32 being scored, 5 waiting.'));assert.ok(scoringHtml.includes('this score can change'));
+
+// Model unavailable: no number, no needle, nothing else named as a scorer.
+const offHtml=charts.dashboard(pane([story('x','unavailable',null,0,1)],{state:'not_available'}));
+assert.ok(offHtml.includes('data-news-state="unavailable"'));
+assert.ok(dialText(offHtml,'score').includes('Model not available')&&dialText(offHtml,'confidence').includes('Model not available'));
+assert.ok(!offHtml.includes('class="dial-needle"')&&!offHtml.includes('class="dial-arc arc-fill"'));
+assert.ok(offHtml.includes('No other model is used.')&&!offHtml.includes('Scored by EAF-HAT'));
+assert.ok(offHtml.includes('No scored stories to plot.'));
+
+// Every pair without a label.
+const noneHtml=charts.dashboard(pane([story('u','uncertain',[.4,.2,.4],0,2),story('t','uncertain',[.34,.33,.33],0,3)]));
+assert.ok(noneHtml.includes('data-news-state="no_label"'));
+assert.ok(dialText(noneHtml,'score').includes('No score')&&!noneHtml.includes('class="dial-needle"'));
+assert.ok(dialText(noneHtml,'confidence').includes('Too few stories'));
+assert.ok(noneHtml.includes('No label 2'));assert.ok(noneHtml.includes('No story is counted, so nothing moved the score.'));
+assert.equal((noneHtml.match(/dot-uncounted/g)||[]).length,2);
+
+// Hostile publisher text stays text, in markup and in attributes.
+const hostile='"><img src=x onerror=alert(1)><script>alert(2)</script>';
+const bad=three.map(a=>({...a,title:hostile,source_name:hostile,url:'javascript:alert(3)'}));
+const badPane=pane(bad,{confidence:.75});badPane.left_out=[{reason:hostile,count:1}];
+const badHtml=charts.dashboard(badPane,'score')+charts.classBar(bad[0].stock_sentiment.class_scores,hostile);
+assert.ok(!badHtml.includes('<img')&&!badHtml.includes('<script')&&!badHtml.includes('href="javascript:'));
+assert.ok(badHtml.includes('&lt;img src=x onerror=alert(1)&gt;'));
+assert.equal(charts.classBar(undefined,'a'),'');
+assert.ok(reader.story({...article,stock_sentiment:{...article.stock_sentiment,class_scores:{negative:.1,neutral:.2,positive:.7}}}).includes('EAF-HAT class scores: negative 10.0%, neutral 20.0%, positive 70.0%.'));
+console.log('Dial and chart checks passed: angles and arcs, five pane states, accessible labels, tables and hostile text.');
+

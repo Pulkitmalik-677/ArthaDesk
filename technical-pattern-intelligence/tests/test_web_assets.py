@@ -30,4 +30,4 @@ def test_data_and_presenters_load_in_dependency_order():
     page=Assets()
     page.feed((PROJECT_ROOT/'web/index.html').read_text(encoding='utf-8'))
     assert page.scripts.index('investor-learning-data.js')<page.scripts.index('knowledge.js')
-    assert page.scripts.index('news-view.js')<page.scripts.index('news-reader.js')<page.scripts.index('stock-desk.js')
+    assert page.scripts.index('news-view.js')<page.scripts.index('news-charts.js')<page.scripts.index('news-reader.js')<page.scripts.index('stock-desk.js')

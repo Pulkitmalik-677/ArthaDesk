@@ -36,7 +36,11 @@ INDICATOR_TERM = re.compile(r"\b(?:macd )?signal (?:line|lines|average|period)\b
 CODE_LIKE = re.compile(r"=>|\)\s*;|\)\s*\{|\.\w+\(|\{\s*\w+\s*:|\$\(|addEventListener|innerHTML|\\[bsdwn]|\(\?[:=!<]|\^\\|\|\s*\\")
 
 # (file suffix, exact text) -> reason. Keep this short.
-ALLOWED = {}
+ALLOWED = {
+    ("news-charts.js", "EAF-HAT confidence"): "The name of the second dial. It shows the model's own class score, and its caption says it is not accuracy or a forecast.",
+    ("news-charts.js", "its own output probability"): "The fixed caption of that dial. The next sentence of the same caption states the limits.",
+    ("news-charts.js", "Its accuracy results are reported in the paper"): "The fixed About-the-model text. It states no figure and points to the paper.",
+}
 
 
 def sentences(text):

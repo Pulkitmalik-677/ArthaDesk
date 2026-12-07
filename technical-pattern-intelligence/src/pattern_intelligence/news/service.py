@@ -10,6 +10,7 @@ import math
 import re
 from threading import Lock,Thread
 from collections import OrderedDict
+from functools import lru_cache
 import copy
 
 from .sources import registry,Source
@@ -37,6 +38,11 @@ def _brief_id(content):
     """One ID per answer-relevant content: a changed score, label or weight is a different briefing."""
     text=json.dumps(_stable(content),sort_keys=True,ensure_ascii=False,default=str)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()[:24]
+
+
+@lru_cache(maxsize=4096)
+def _names_listed_company(title,excerpt):
+    return bool(link_entities(title,limit=1) or link_entities(excerpt,limit=1))
 
 
 class NewsService:
@@ -205,14 +211,16 @@ class NewsService:
         stored_articles=self.store.articles(1000)
         source_states={s['id']:s for s in self.sources(stored_articles)}
         enriched=[];reviewed_x=social.reviewed_accounts()
-        staged=[]
+        staged=[];stored_stories=listed_stories=0
         for item in stored_articles:
             if item['source_id']=='x' and not social.accept_stored_post(item,reviewed_x):continue
-            links=self._links_for(item,symbol)
-            if symbol and symbol!='ALL' and not links:continue
             published=item.get('published_at_utc')
             age=(now-datetime.fromisoformat(published)).total_seconds()/3600 if published else None
             if age is not None and age>168:continue
+            links=self._links_for(item,symbol)
+            stored_stories+=1
+            listed_stories+=bool(links) or _names_listed_company(item['title'],item.get('feed_excerpt') or '')
+            if symbol and symbol!='ALL' and not links:continue
             staged.append((item,links,published,age))
         # Queue every score this view needs at once, so the model scores them in batches.
         if hasattr(self.sentiment,'prime'):
@@ -280,7 +288,8 @@ class NewsService:
         sources=list(source_states.values())
         result={'brand':'ArthaDesk','as_of_utc':now.isoformat(),'symbol':symbol or 'ALL','articles':enriched[:250],
             'refresh':refresh_state,'upstream_refresh_seconds':120,
-            'coverage':{'visible_articles':min(len(enriched),250),'matching_articles':len(enriched),'source_feeds_available':sum(s['status'] in {'retrieved','not_modified'} for s in sources),
+            'coverage':{'visible_articles':min(len(enriched),250),'matching_articles':len(enriched),
+                'stored_stories':stored_stories,'stories_naming_a_listed_company':listed_stories,'source_feeds_available':sum(s['status'] in {'retrieved','not_modified'} for s in sources),
                 'source_feeds_with_recent_dated_items':sum(s.get('enabled',False) and s['content_freshness']['recent_dated_items']>0 for s in sources),
                 'unique_headline_clusters':len({a['cluster_id'] for a in enriched}),
                 'entity_aliases':len(ENTITIES),'scope':'Registered publisher metadata, not all news or verified facts'},

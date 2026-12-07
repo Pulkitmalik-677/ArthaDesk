@@ -184,3 +184,65 @@ def test_legacy_cache_gets_one_unconditional_excerpt_upgrade_then_bounded_retrie
     assert service.refresh()['sources_attempted']==0
     assert store.state('fixture')['reader_version']==2
     assert store.state('fixture').get('parser_version')==(None if failed else 2)
+
+
+# --- fields behind the dials ------------------------------------------------------------------------
+def _pair(name, age, probs=None, label='positive', cluster=None, **sentiment):
+    now = datetime.now(timezone.utc)
+    value = {'label': label, 'score': None if probs is None else probs[2] - probs[0], 'scoring_state': 'scored', **sentiment}
+    if probs is not None:
+        value['class_scores'] = dict(zip(('negative', 'neutral', 'positive'), probs))
+    published = None if age is None else (now - timedelta(hours=age)).isoformat()
+    return {'id': name, 'cluster_id': cluster or name, 'title': f'Infosys story {name}', 'url': 'https://example.com/' + name,
+            'source_name': 'Publisher', 'published_at_utc': published, 'first_seen_at_utc': now.isoformat(), 'feed_excerpt': '',
+            'entities': [{'symbol': 'INFY.NS', 'mention': 'Infosys', 'sentiment': value}]}
+
+
+def test_confidence_is_the_weighted_mean_of_the_top_class_over_counted_pairs_only():
+    articles = [_pair('a', 0, (.1, .2, .7)), _pair('b', 12, (.9, .05, .05), label='negative'),
+                _pair('c', 1, (.45, .1, .45), label='uncertain'), _pair('d', None, (0, 0, 1)), _pair('e', -3, (0, 0, 1)),
+                _pair('f', 2, label='unavailable', scoring_state='evidence_cut_off'), _pair('g', 3, (0, 0, 1), cluster='a'),
+                _pair('h', 40, (0, 0, 1))]
+    result = analyse_stock({'symbol': 'INFY.NS', 'articles': articles,
+                            'coverage': {'stored_stories': 30, 'stories_naming_a_listed_company': 12, 'matching_articles': 8}})
+    confidence = result['overall']['confidence']
+    # 'a' is fresh and 'b' is one half-life old, so their weights are 2/3 and 1/3.
+    assert confidence['counted_pairs'] == result['overall']['scored_stories'] == 2 and confidence['minimum_pairs'] == 3
+    assert confidence['value'] == pytest.approx((2 * .7 + .9) / 3, abs=1e-4)
+    assert result['overall']['score'] == pytest.approx((2 * .6 - .85) / 3, abs=1e-4)  # the arithmetic is unchanged
+    assert {row['reason']: row['count'] for row in result['left_out']} == {
+        'older than the time window used': 1, 'repeat of the same headline': 1, 'no publication time': 1,
+        'dated in the future': 1, 'no clear label from EAF-HAT': 1, 'evidence cut off': 1}
+    assert result['funnel'] == {'fetched': 30, 'listed_company': 12, 'this_company': 8, 'in_window': 4,
+                                'scored': 3, 'labelled': 2, 'counted': 2}
+
+
+def test_confidence_has_no_value_without_a_counted_pair():
+    result = analyse_stock({'symbol': 'INFY.NS', 'articles': [_pair('a', 1, label='unavailable', scoring_state='not_available')]})
+    assert result['overall']['confidence'] == {'value': None, 'counted_pairs': 0, 'minimum_pairs': 3}
+    assert result['left_out'] == [{'reason': 'model not available', 'count': 1}] and result['funnel']['scored'] == 0
+
+
+def test_the_funnel_counts_stored_and_linked_stories(tmp_path):
+    from pattern_intelligence.news.service import NewsService
+    from pattern_intelligence.news.sources import Source
+    from pattern_intelligence.news.store import NewsStore
+    store = NewsStore(tmp_path / 'news.sqlite3')
+    source = Source('mint', 'Mint', 'https://example.com/feed', ('example.com',), 'publisher', True, 'test')
+    now = datetime.now(timezone.utc)
+    store.save(source, [{'title': title, 'url': f'https://example.com/{i}', 'feed_excerpt': '',
+                         'published_at_utc': (now - timedelta(hours=age)).isoformat()}
+                        for i, (title, age) in enumerate([('Infosys profit grows', 1), ('Wipro wins an order', 2),
+                                                          ('Rain slows the harvest', 3), ('Infosys in an old story', 300)])])
+
+    class Off:
+        def status(self):
+            return {'model_version': None, 'inference_version': None}
+
+        def analyse(self, *args, **kwargs):
+            return {'label': 'unavailable', 'score': None, 'scoring_state': 'not_available'}
+
+    result = NewsService(store=store, sentiment=Off(), network_enabled=False).stock_brief('INFY.NS', refresh=False)
+    assert result['funnel'] == {'fetched': 3, 'listed_company': 2, 'this_company': 1, 'in_window': 1,
+                                'scored': 0, 'labelled': 0, 'counted': 0}
+
