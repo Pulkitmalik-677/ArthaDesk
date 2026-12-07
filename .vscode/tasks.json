@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ArthaDesk: F5 pre-launch (free port, keep awake, warm up)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/technical-pattern-intelligence/scripts/f5_prelaunch.ps1"],
+      "presentation": {"reveal": "silent", "close": true, "focus": false, "echo": false, "panel": "shared", "showReuseMessage": false},
+      "problemMatcher": []
+    },
+    {"label":"ArthaDesk: Test today's Indian session (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","test-market-session","-Port","8037","-Cycles","3"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Test stock desk (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","test-stock-desk","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Investor platform (news + charts)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","serve","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Test news (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","test-news","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: News model status", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","news-status"], "problemMatcher":[]},
+    {"label":"PatternLens: Bitcoin 24-7 live test (server on 8035)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","test-bitcoin","-Port","8035"], "problemMatcher":[]},
+    {"label":"PatternLens: Prepare blind Indian benchmark", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/technical-pattern-intelligence/run.ps1","-Action","prepare-benchmark"], "problemMatcher":[]},
+    {
+      "label": "PatternLens: Test live pattern integrity (server on 8035)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/technical-pattern-intelligence/run.ps1", "-Action", "test-live-patterns", "-Port", "8035", "-Interval", "3m", "-Period", "5d"],
+      "problemMatcher": []
+    },
+    {
+      "label": "PatternLens: Test chart assistant (server on 8035)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/technical-pattern-intelligence/run.ps1", "-Action", "test-chat", "-Port", "8035"],
+      "problemMatcher": []
+    },
+    {
+      "label": "PatternLens: Live chart + socket",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/technical-pattern-intelligence/run.ps1", "-Action", "serve", "-Port", "8035"],
+      "problemMatcher": []
+    },
+    {
+      "label": "PatternLens: Check environment",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/technical-pattern-intelligence/run.ps1", "-Action", "check"],
+      "problemMatcher": []
+    }
+  ]
+}

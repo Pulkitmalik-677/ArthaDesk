@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "technical-pattern-intelligence"
+version = "0.1.0"
+description = "Context-aware candlestick detection and historical reliability research"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "websockets>=14,<18",
+  "yfinance>=0.2.54,<1",
+  "requests>=2.32,<3",
+  "defusedxml>=0.7.1,<1",
+  "pandas>=2.2,<3",
+  "numpy>=1.26,<3",
+  "scikit-learn>=1.5,<2",
+  "joblib>=1.4,<2",
+  "TA-Lib>=0.8,<1",
+  "Pillow>=10.4,<12",
+]
+
+[project.scripts]
+pattern-intelligence = "pattern_intelligence.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+"pattern_intelligence.news" = ["eafhat_taxonomy.json"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# pandas 2.3 with numpy 2.5 warns on pd.Timedelta(minutes=..) and pd.Timedelta("5D"). Use pd.Timedelta(n, unit=..).
+# Turn that one warning into an error so a regression is caught. Nothing else is filtered.
+filterwarnings = ["error:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning"]
+
+# A run that stops making progress dumps every thread's stack after 120 s, and each run lists its five slowest tests.
+# This is how a slow or stuck test is found; it never fails a test.
+faulthandler_timeout = 120
+addopts = "--durations=5"

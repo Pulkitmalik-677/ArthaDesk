@@ -1,0 +1,10 @@
+[
+  {
+    "_comment": "Schema example only: this list is empty of real actions. Copy to corporate-actions.local.json and list reviewed actions from the exchange or issuer announcements.",
+    "symbol": "EXAMPLE.NS",
+    "ex_date": "YYYY-MM-DD",
+    "kind": "split",
+    "ratio": 2,
+    "source_note": "ratio = shares after per share before (a 1:2 split is 2). kind: split | bonus | dividend (dividends are not classified from the daily gap)."
+  }
+]

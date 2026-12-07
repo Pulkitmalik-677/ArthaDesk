@@ -1,0 +1,11 @@
+TradingView Lightweight Charts(TM), version 4.2.2
+Copyright (c) 2024 TradingView, Inc.
+Licensed under the Apache License, Version 2.0 (see LICENSE-lightweight-charts-Apache-2.0.txt).
+Source: https://github.com/tradingview/lightweight-charts (npm package lightweight-charts@4.2.2,
+file dist/lightweight-charts.standalone.production.js, unmodified).
+SHA-256 of lightweight-charts-4.2.2.standalone.production.js:
+7fc4e4e90feeb01c6f688fe2b99fc5a522efbd4b6b85925d92084b016d89a52b
+
+Attribution: the chart keeps the TradingView logo link that the library draws in the corner of every chart, and
+the licence banner stays at the top of the script. Do not remove either.
+This copy exists so the chart works without a network connection to a script host. The file is served from /assets/vendor/.

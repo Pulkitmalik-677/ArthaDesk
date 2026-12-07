@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10151f" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <title>ArthaDesk | Investor Research</title>
+    <link rel="stylesheet" href="/assets/dashboard.css?v=20261003-3" />
+    <link rel="stylesheet" href="/assets/workspace.css?v=20261116-1" />
+    <link rel="stylesheet" href="/assets/chart-workspace.css?v=20261004-2" />
+    <link rel="stylesheet" href="/assets/terminal.css?v=20261021-1" />
+    <link rel="stylesheet" href="/assets/pattern-studio.css?v=20261021-3" />
+    <link rel="stylesheet" href="/assets/stock-desk.css?v=20261117-1" />
+    <link rel="stylesheet" href="/assets/investor-learning.css?v=20261030-1" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#workspace" aria-label="ArthaDesk home"><span class="brand-mark">◈</span><span>ArthaDesk</span><small>investor research</small></a>
+      <nav aria-label="Workspace"><a href="#workspace">Stocks</a><a href="#research">Research</a><a href="#knowledge">Learn</a></nav>
+      <div class="model-status">Supertrend 20/2 · MACD 12/26/9</div>
+    </header>
+    <div class="prototype-strip" role="note"><strong>Prototype</strong> · research aid, not investment advice</div>
+
+    <main id="workspace">
+      <section id="news-hub" hidden aria-label="Selected stock news"></section>
+      <section class="controls-panel" aria-label="Market analysis controls">
+        <div>
+          <p class="eyebrow">INDIAN MARKETS</p>
+          <h1>Chart workspace</h1>
+          <p class="subtle">Price action, in context.</p>
+        </div>
+        <form id="scan-form" class="scan-form">
+          <label>Symbol<input id="symbol" name="symbol" value="RELIANCE.NS" maxlength="32" autocomplete="off" spellcheck="false" /></label>
+          <label>Timeframe<select id="interval" name="interval"><option value="3m">3 minutes</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option><option value="1d" selected>1 day</option><option value="1wk">1 week</option><option value="1mo">1 month</option><option value="1y">1 year</option></select></label>
+          <label>History<select id="period" name="period"></select></label>
+          <button id="run-button" type="submit">Analyse symbol</button>
+        </form>
+      </section>
+
+      <p id="feed-status" class="feed-status" aria-live="polite">Checking market data…</p>
+      <div id="chart-live-status" class="live-monitor" aria-label="Chart update status">
+        <div><span id="connection-status">Connecting chart updates…</span><strong id="live-source-change">Waiting for chart data</strong><small id="live-source-detail"></small></div>
+        <div class="live-monitor-actions"><span id="poll-status">Checking feed…</span><button id="refresh-live-chart" type="button">Refresh chart</button><button id="bitcoin-live-test" type="button" title="Coinbase Bitcoin · 3-minute chart · 24/7 infrastructure test">Bitcoin transport test ↗</button></div>
+      </div>
+      <div class="watch-strip" aria-label="Quick symbol selection">
+        <button class="example" data-symbol="BTC-USD" title="Coinbase Bitcoin: 24/7 feed testing, not Indian-market validation">BTC · TEST FEED</button>
+        <button class="example" data-symbol="^NSEI">NIFTY 50</button><button class="example" data-symbol="^NSEBANK">NIFTY BANK</button>
+        <button class="example" data-symbol="RELIANCE.NS">RELIANCE</button><button class="example" data-symbol="HDFCBANK.NS">HDFC BANK</button><button class="example" data-symbol="ICICIBANK.NS">ICICI BANK</button><button class="example" data-symbol="TCS.NS">TCS</button><button class="example" data-symbol="INFY.NS">INFOSYS</button>
+      </div>
+      <section class="briefing" aria-labelledby="briefing-title"><div><p class="eyebrow">TREND BRIEFING · COMPLETED-BAR CONTEXT</p><h2 id="briefing-title">Waiting for evidence</h2><p id="briefing-copy">Trend, momentum and volume will appear here after analysis.</p><p id="transition-sequence">The five-candle sequence at the trend change will appear here.</p></div><div id="briefing-facts"></div></section>
+      <section class="setup-card" aria-labelledby="setup-title"><div><p class="eyebrow">CURRENT REGIME · AGE-MATCHED HISTORICAL REVIEW</p><h2 id="setup-title">How durable has this setup been?</h2><p id="setup-copy">After data loads, this compares earlier trends only after they had survived the same number of candles as the current trend.</p></div><div id="setup-facts"></div></section>
+
+      <section class="summary-grid" aria-live="polite">
+        <article><span>Last close</span><strong id="last-close">—</strong><small id="as-of">Awaiting price bars</small></article>
+        <article><span>10-bar trend</span><strong id="trend">—</strong><small>Price direction context</small></article>
+        <article><span>RSI (14)</span><strong id="rsi">—</strong><small>Momentum context, not a signal</small></article>
+        <article><span>Relative volume</span><strong id="volume-score">—</strong><small>20-bar volume z-score</small></article>
+        <article><span>Rolling VWAP · 20 bars</span><strong id="vwap">—</strong><small id="vwap-note">Price / volume reference</small></article>
+        <article><span>OBV trend</span><strong id="obv-trend">—</strong><small>10-bar volume flow</small></article>
+        <article><span id="higher-trend-label">Higher-timeframe trend</span><strong id="weekly-trend">—</strong><small id="weekly-note">Multi-timeframe context</small></article>
+        <article><span>20-bar range</span><strong id="range">—</strong><small>Prior range reference</small></article>
+      </section>
+
+      <section class="live-card" aria-live="polite">
+        <div class="section-title"><div><p class="eyebrow">LATEST SUPPLIED BAR · CLOSE STATUS UNVERIFIED</p><h2>Patterns on latest bar</h2></div><span id="live-count" class="count">Checking…</span></div>
+        <div id="live-formations" class="live-formations"><p class="empty">Checking the current candle for a qualified pattern…</p></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="section-title">
+          <div><p class="eyebrow">CANDLE + VOLUME VIEW</p><h2 id="chart-title">Loading chart…</h2></div>
+          <div id="chart-legend" class="legend"><span class="dot teal"></span>Up close <span class="dot red"></span>Down close</div>
+        </div>
+        <div id="chart" role="img" aria-label="Interactive candlestick chart with volume, moving averages and detected pattern markers"></div>
+        <div class="subchart-title"><span>MACD 12/26/9 · histogram, MACD line and signal line</span><label><input type="checkbox" id="show-macd" checked> Show pane</label></div>
+        <div id="macd-chart" role="img" aria-label="MACD histogram and signal lines synchronized with the candle chart"></div>
+        <div id="candle-inspector" class="candle-inspector" role="status" aria-live="polite">Move across the chart or choose a pattern to inspect one candle at a time.</div>
+        <div class="overlay-controls">
+          <fieldset id="indicator-controls"><legend>Show indicators (display only)</legend>
+            <label><input type="checkbox" data-indicator="sma10"> SMA 10</label>
+            <label><input type="checkbox" data-indicator="sma20"> SMA 20</label>
+            <label><input type="checkbox" data-indicator="vwap20" checked> Rolling VWAP · 20 bars</label>
+            <label><input type="checkbox" data-indicator="ema50"> EMA 50</label>
+            <label><input type="checkbox" data-indicator="ema200"> EMA 200</label>
+            <label><input type="checkbox" data-indicator="supertrend" checked> Supertrend 20/2</label>
+            <label><input type="checkbox" data-indicator="levels" checked> Support / resistance</label>
+            <label><input type="checkbox" data-indicator="volume" checked> Volume</label>
+          </fieldset>
+          <section class="levels-panel" aria-label="Support and resistance evidence"><h3>Support &amp; resistance</h3><p id="level-note">Zones appear after completed-bar analysis.</p><div id="level-list"></div></section>
+          <label>Highlight detection <select id="pattern-select" aria-label="Highlight detection"><option value="">Select a pattern</option></select></label>
+          <button type="button" id="show-pattern">Go to selected pattern</button>
+          <button type="button" id="show-transition">Go to trend change</button>
+          <button type="button" id="show-history">Fit entire history</button>
+          <button type="button" id="last-ten">Last 10 candles</button>
+          <button type="button" id="last-fifty">Last 50 candles</button>
+          <button type="button" id="previous-candle" aria-label="Inspect previous candle">◀ Candle</button>
+          <button type="button" id="next-candle" aria-label="Inspect next candle">Candle ▶</button>
+          <button type="button" id="zoom-in">Zoom +</button>
+          <button type="button" id="zoom-out">Zoom −</button>
+          <label><input type="checkbox" id="follow-latest" checked> Follow latest</label>
+          <span id="view-range" class="view-range" role="status">Chart range loading…</span>
+          <label><input type="checkbox" id="auto-refresh" checked> Auto-refresh (visible tab)</label>
+          <label><input type="checkbox" id="socket-updates" checked> Socket updates (REST candles)</label>
+          <label>Update interval <select id="poll-seconds"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+        </div>
+        <p id="selected-evidence" aria-live="polite">Choose a detection or click a candle to inspect it in place.</p>
+        <p>Drag to pan; scroll or use Zoom +/− to inspect candle bodies. Click a candle to pin its readout. Pattern selection frames its full candle span with context.</p>
+        <p id="chart-note" class="chart-note">One recognition pipeline scans every loaded candle. Equivalent labels are merged; distinct patterns remain visible.</p>
+      </section>
+
+      <section id="analysis-dock" class="analysis-dock" aria-label="Current five-candle interpretation and evidence assistant">
+        <div class="current-review">
+          <p class="eyebrow">CURRENT INTERPRETATION · LAST FIVE HISTORICAL CANDLES</p>
+          <h2 id="current-review-title">Waiting for chart evidence</h2>
+          <p id="regime-asof" class="snapshot-scope"></p>
+          <p id="current-review-copy">The final supplied candle is excluded from this review.</p>
+          <p id="snapshot-scope" class="snapshot-scope" role="status"></p>
+          <div id="sequence-patterns" class="sequence-patterns"></div>
+          <h3>Nearest reaction zones</h3><div id="current-level-ladder" class="current-level-ladder"></div>
+          <p id="scenario-copy" class="scenario-copy">No price target or forecast is invented.</p>
+        </div>
+        <div class="evidence-assistant">
+          <div class="assistant-heading"><h2>Chart assistant</h2><span id="chat-mode">Engine evidence</span><button type="button" id="clear-chat" title="Clear this conversation">Clear chat</button></div>
+          <p class="chat-caption">Ask about this chart. Follow a source link to its original candles.</p>
+          <div class="assistant-prompts"><button type="button" data-question="Explain the latest candle combination">Explain candles</button><button type="button" data-question="Where are support and resistance?">Next levels</button><button type="button" data-question="What happened in past trends?">Historical outcomes</button></div>
+          <form id="evidence-question-form"><label for="evidence-question">Ask about the loaded chart</label><div class="question-row"><input id="evidence-question" maxlength="600" autocomplete="off" placeholder="Why is momentum weakening?" /><button id="evidence-ask" type="submit" disabled>Send</button></div></form>
+          <p id="assistant-availability" class="snapshot-scope" role="status">Waiting for data.</p>
+          <div id="evidence-answers" class="evidence-answers" role="log" aria-label="Chart conversation" aria-live="polite"></div>
+          <details class="ai-boundary"><summary>How chat uses your chart</summary><p>Replies use server-held evidence for this instrument and timeframe. No price forecast or personalized trade instruction is generated. Questions remain in this page's memory; clearing chat or reloading removes them.</p><p>Default: local, deterministic engine explanations. Optional: an explicitly configured Ollama model can add a qualitative introduction. Numeric facts and chart links always come from the engine; rejected/unavailable model responses fall back visibly. No model is downloaded automatically.</p><p><a href="#news">Briefing</a> holds the separate news reader and entity sentiment. News is not fused into this frozen chart snapshot or a price forecast.</p></details>
+        </div>
+      </section>
+
+      <section class="analysis-layout">
+        <section class="signals-card" style="grid-column:1/-1">
+          <h2>Recent bars · pattern evidence</h2>
+          <p>Rule-based shape match and historical sample are separate measurements. Neither is a probability forecast. Select a row to inspect its candle span.</p>
+          <div id="window-matrix" style="overflow-x:auto"></div>
+          <p id="window-definition"></p>
+          <p id="window-warning"></p>
+        </section>
+        <div class="signals-card">
+          <div class="section-title"><div><p class="eyebrow">PRICE ACTION REVIEW</p><h2>Recognised structures</h2></div><span id="signal-count" class="count">—</span></div>
+          <div id="signals" class="signal-list"><p class="empty">Loading recognised chart setups…</p></div>
+        </div>
+        <aside class="guardrail-card">
+          <p class="eyebrow">HOW TO READ THESE RESULTS</p>
+          <h2>Evidence, not a forecast.</h2>
+          <p>The 10-candle matrix separates heuristic fit from observed same-stock historical outcomes. Neither is calibrated prediction confidence. Historical results exclude costs and may have small samples. Real-chart recognition precision and recall require independently reviewed labels.</p>
+          <ul>
+            <li>Use one pattern as a screening clue, never a standalone trade decision.</li>
+            <li>Review liquidity, company news, risk limits and your own time horizon separately.</li>
+            <li>“Insufficient evidence” is a valid output, not a failed signal.</li>
+          </ul>
+        </aside>
+      </section>
+
+      <section class="library-card">
+        <div class="section-title"><div><p class="eyebrow">PATTERN LIBRARY</p><h2 id="library-title">Loading all enabled pattern recognisers…</h2></div><span class="muted">Only recognised patterns are plotted.</span></div>
+        <div id="pattern-library" class="pattern-library"></div>
+      </section>
+      <section id="knowledge" class="knowledge-card" aria-labelledby="knowledge-title">
+        <div id="investor-learning-root"><h2 id="knowledge-title">Investor Learning Centre</h2><p>Loading lessons in English and हिन्दी…</p></div>
+      </section>
+    </main>
+    <footer>ArthaDesk · Independent research workspace · Sources can be delayed or unavailable. Informational analysis, not investment advice.</footer>
+    <script src="/assets/chart-clock.js"></script>
+    <script src="/assets/chart-trend.js?v=20261116-1"></script>
+    <script src="/assets/workspace-assistant.js?v=20261116-1"></script>
+    <script src="/assets/chart-conversation.js?v=20261020-1"></script>
+    <script src="/assets/pattern-lab.js?v=20261023-1"></script>
+    <script src="/assets/chart-workspace.js?v=20261116-1"></script>
+    <script src="/assets/chart-socket.js?v=20261005-1"></script>
+    <script src="/assets/chart-library.js?v=20261025-1"></script>
+    <script src="/assets/live-monitor.js?v=20261102-1"></script>
+    <script src="/assets/dashboard.js?v=20261116-1"></script>
+    <script src="/assets/pattern-studio.js?v=20261023-1"></script>
+    <script src="/assets/investor-learning-data.js?v=20261030-2"></script>
+    <script src="/assets/knowledge.js?v=20261030-2"></script>
+    <script src="/assets/news-view.js?v=20261116-1"></script>
+    <script src="/assets/news-reader.js?v=20261116-1"></script>
+    <script src="/assets/price-labels.js?v=20261117-1"></script>
+    <script src="/assets/stock-desk.js?v=20261117-1"></script>
+  </body>
+</html>

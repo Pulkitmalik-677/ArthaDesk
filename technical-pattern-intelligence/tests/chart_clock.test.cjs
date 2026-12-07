@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const clock=require('../web/chart-clock.js');
+const opening=Date.parse('2026-09-24T03:45:00Z')/1000;
+assert.equal(clock.tickLabel(opening,3,'15m'),'09:15');
+assert.match(clock.candleLabel(opening,'15m'),/09:15 IST$/);
+assert.equal(clock.tickLabel(opening+60,4,'3m'),'09:16:00');
+assert.equal(clock.candleLabel(Date.parse('2026-09-24T23:59:00Z')/1000,'1d'),'2026-09-24');
+assert.equal(clock.candleLabel('2026-09-24','1d'),'2026-09-24');
+assert.equal(clock.candleLabel({year:2026,month:9,day:24},'1d'),'2026-09-24');
+assert.equal(clock.tickLabel(opening,0,'1d'),'2026');
+assert.match(clock.tickLabel(opening,1,'1d'),/^Sep/);
+assert.equal(clock.tickLabel(opening,2,'1d'),'24');
+console.log('Chart clock checks passed: IST intraday labels, unchanged daily dates and UTC identities.');

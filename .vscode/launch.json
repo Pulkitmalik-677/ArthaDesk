@@ -1,0 +1,43 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ArthaDesk: Investor platform (news + charts)", "type": "debugpy", "request": "launch",
+      "preLaunchTask": "ArthaDesk: F5 pre-launch (free port, keep awake, warm up)",
+      "python": "${workspaceFolder}/technical-pattern-intelligence/.venv/Scripts/python.exe", "module": "pattern_intelligence.cli",
+      "args": ["serve", "--host", "127.0.0.1", "--port", "8037"],
+      "cwd": "${workspaceFolder}/technical-pattern-intelligence", "env": {"PYTHONPATH": "${workspaceFolder}/technical-pattern-intelligence/src", "PYTHONUNBUFFERED": "1"},
+      "console": "integratedTerminal", "redirectOutput": true,
+      "presentation": {"group": "ArthaDesk", "order": 1},
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Uvicorn running on .*?(http://127\\.0\\.0\\.1:[0-9]+)",
+        "uriFormat": "%s/#workspace"
+      }
+    },
+    {
+      "name": "ArthaDesk: Investor platform - plain (fallback, no helpers)", "type": "debugpy", "request": "launch",
+      "python": "${workspaceFolder}/technical-pattern-intelligence/.venv/Scripts/python.exe", "module": "pattern_intelligence.cli",
+      "args": ["serve", "--host", "127.0.0.1", "--port", "8037"],
+      "cwd": "${workspaceFolder}/technical-pattern-intelligence", "env": {"PYTHONPATH": "${workspaceFolder}/technical-pattern-intelligence/src", "PYTHONUNBUFFERED": "1"},
+      "console": "integratedTerminal", "redirectOutput": true,
+      "presentation": {"group": "ArthaDesk", "order": 2},
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "Uvicorn running on .*?(http://127\\.0\\.0\\.1:[0-9]+)",
+        "uriFormat": "%s/#workspace"
+      }
+    },
+    {
+      "name": "PatternLens: Live chart + socket",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/technical-pattern-intelligence/.venv/Scripts/python.exe",
+      "module": "pattern_intelligence.cli",
+      "args": ["serve", "--host", "127.0.0.1", "--port", "8035"],
+      "cwd": "${workspaceFolder}/technical-pattern-intelligence",
+      "env": {"PYTHONPATH": "${workspaceFolder}/technical-pattern-intelligence/src"},
+      "console": "integratedTerminal"
+    }
+  ]
+}

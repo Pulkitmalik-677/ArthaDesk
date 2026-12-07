@@ -1,0 +1,17 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+websockets>=14,<18
+yfinance>=0.2.54,<1
+requests>=2.32,<3
+defusedxml>=0.7.1,<1
+pandas>=2.2,<3
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+joblib>=1.4,<2
+TA-Lib>=0.8,<1
+Pillow>=10.4,<12
+pytest>=8,<9
+torch>=2.9,<3
+transformers>=4.57,<5
+sentencepiece>=0.2,<1
+safetensors>=0.6,<1

@@ -1,0 +1,65 @@
+/* Readable lessons beside the existing research workspace. */
+#knowledge.knowledge-card{max-width:1280px;margin:16px auto;padding:24px 18px;background:transparent;border:0}
+#investor-learning-root{color:#c5d6dc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7}
+.learning-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:32px;padding:24px 0 32px;border-bottom:1px solid #2d414b;margin-bottom:28px}
+.learning-eyebrow{font-size:10px!important;letter-spacing:.13em;color:#8ecbb9;margin:0 0 11px;text-transform:uppercase}
+#investor-learning-root .learning-hero h2{max-width:780px;font-size:clamp(26px,3vw,40px);font-weight:550;line-height:1.3;letter-spacing:-.035em;color:#e2eeee;margin:0 0 16px}
+.learning-intro{max-width:730px;font-size:14px;color:#9eb5c1;line-height:1.95;margin:0}
+.learning-language{display:grid;gap:8px;min-width:180px;font-size:12px;color:#a8c1cc;padding-top:4px}
+#investor-learning-root select,#investor-learning-root input[type=search]{color:#d6e5ea;background:#101e29;border:1px solid #3a515e;border-radius:6px;padding:10px 11px;font:inherit;min-width:0;text-transform:none}
+.learning-language select{font-size:14px!important}
+.learning-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:30px;align-items:start}
+.learning-path{position:sticky;top:80px;background:#111f2a;border:1px solid #304652;border-radius:9px;padding:20px}
+.learning-path h3{font-size:17px;font-weight:550;color:#d9e8eb;margin:0 0 8px}
+.learning-path>p:not(.learning-eyebrow){font-size:12px;color:#91acba;line-height:1.85;margin:8px 0}
+#learning-progress{font-size:12px;color:#bfdccf;margin-top:18px}
+#learning-progress-bar{width:100%;height:6px;margin:10px 0 15px;accent-color:#89cbb4;border:0;border-radius:3px;overflow:hidden;background:#273b47}
+#learning-progress-bar::-webkit-progress-bar{background:#273b47}#learning-progress-bar::-webkit-progress-value{background:#89cbb4}
+#investor-learning-root button{font-family:inherit;cursor:pointer}
+#learning-continue{border:1px solid #447362;border-radius:6px;background:#24463a;color:#c9e6da;width:100%;padding:10px 8px;font-size:12px}
+.learning-topic-path{display:grid;margin:20px 0;gap:6px}
+.learning-topic-path button{background:transparent;border:1px solid transparent;color:#a7beca;display:flex;align-items:center;gap:11px;text-align:left;font-size:12px;line-height:1.6;padding:9px 7px;border-radius:5px}
+.learning-topic-path button span{font-size:10px;color:#718f9f;font-variant-numeric:tabular-nums}
+.learning-topic-path button:hover,.learning-topic-path button[aria-pressed=true]{background:#1b3534;border-color:#385c53;color:#b8dfce}
+.learning-path #learning-storage{font-size:10px!important;color:#829daa}
+.learning-reset{background:none;border:0;border-bottom:1px solid #637d89;padding:2px 0;color:#a2b9c3;font-size:10px;line-height:1.8;margin-top:8px}
+.learning-controls{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:15px;align-items:end;margin-bottom:14px}
+.learning-controls label,.learning-reference>label{display:grid;gap:7px;font-size:12px;color:#a0b9c5}
+.learning-controls input,.learning-controls select{width:100%;font-size:13px!important}
+#knowledge-count{font-size:11px;margin:0 0 13px;color:#8da9b8}
+.investor-lesson-list{display:grid;gap:10px}
+.investor-lesson{background:#101e29;border:1px solid #2f4653;border-radius:8px;overflow:hidden}
+.investor-lesson>summary{display:flex;align-items:center;gap:15px;padding:18px;cursor:pointer;list-style:none}
+.investor-lesson>summary::-webkit-details-marker{display:none}
+.investor-lesson>summary:after{content:'+';color:#8ebbae;font-size:21px;margin-left:auto;align-self:center;padding-left:8px}
+.investor-lesson[open]>summary:after{content:'−'}
+.investor-lesson[open]{border-color:#487568}
+.learning-order{display:flex;align-items:center;justify-content:center;width:33px;height:35px;flex-shrink:0;background:#1b3435;border:1px solid #365853;border-radius:5px;font-size:12px;color:#a8d7c4}
+.learning-title{min-width:0;flex:1}
+.learning-title small{display:block;font-size:10px;color:#8ba9b8;line-height:1.6;margin-bottom:5px}
+.learning-title strong{font-size:15px;font-weight:550;line-height:1.6;color:#d7e6ea}
+.learning-status{font-size:9px;line-height:1.7;color:#96c7b4;text-align:right;max-width:100px}
+.investor-lesson-body{border-top:1px solid #2c424e;padding:23px 27px 25px;max-width:860px}
+.investor-lesson-body p,.investor-lesson-body li{font-size:14px;color:#b5cbd4;line-height:1.95;overflow-wrap:anywhere}
+.investor-lesson-body .learning-summary{font-size:15px;color:#d1e0e4;margin:0 0 20px}
+.investor-lesson-body h4{font-size:12px;font-weight:600;color:#c7dedf;margin:20px 0 7px}
+.investor-lesson-body ul{padding-left:20px;margin:8px 0 18px}.investor-lesson-body li{padding-left:3px;margin:6px 0}
+.learning-example{padding:14px 17px;background:#152c31;border-left:2px solid #7dbba7;border-radius:0 5px 5px 0;margin:18px 0}
+.learning-example h4,.learning-caution h4{margin:0 0 4px}.learning-example p,.learning-caution p{margin:0}
+.learning-caution{padding:13px 17px;border-left:2px solid #bea16d;background:#28271f;border-radius:0 5px 5px 0;margin:18px 0}.learning-caution p{color:#d0c4a9}
+.learning-sources{font-size:12px;padding:2px 0 12px}.learning-sources a{display:block;color:#92c6b6;text-decoration:none;line-height:1.9;overflow-wrap:anywhere;margin:5px 0}.learning-sources a:hover{text-decoration:underline}
+.learning-quiz{margin:22px 0 18px;padding:17px;background:#0c1821;border:1px solid #334d5a;border-radius:7px}
+.learning-quiz fieldset{border:0;padding:0;margin:0;min-width:0}.learning-quiz legend{font-size:13px;color:#d0e0e5;padding:0;margin-bottom:12px;line-height:1.9;font-weight:500}
+.learning-quiz label{display:flex;gap:10px;align-items:flex-start;padding:9px 8px;font-size:13px;color:#b0c7d1;line-height:1.85;border-radius:4px;cursor:pointer}
+.learning-quiz label:has(input:checked){background:#193733;color:#c6e4d8}.learning-quiz input{margin-top:6px;accent-color:#8bcdb5;flex-shrink:0}
+.learning-quiz button,.learning-mark{border:1px solid #426757;background:#1d3b32;color:#b9ddcd;border-radius:5px;padding:9px 12px;font-size:12px;margin-top:12px}
+.learning-mark[aria-pressed=true]{background:transparent;border-color:#4b7163}
+.learning-quiz-feedback{font-size:12px!important;margin:13px 0 0!important;min-height:0}.learning-quiz-feedback.correct{color:#9bd2b4!important}.learning-quiz-feedback.incorrect{color:#e0b598!important}
+.learning-education{font-size:11px;color:#8ea8b6;line-height:1.9;border-top:1px solid #2f444f;padding-top:18px;margin-top:24px}
+.learning-empty{font-size:14px;line-height:1.8;color:#b0c4cd;padding:30px 0}
+.learning-reference{border:1px solid #304651;background:#0f1c27;border-radius:8px;margin-top:30px;padding:19px}
+.learning-reference>summary{display:flex;align-items:center;gap:12px;cursor:pointer}.learning-reference>summary span{font-size:9px;letter-spacing:.08em;border:1px solid #49616c;padding:3px 6px;border-radius:3px;color:#abc2cd}.learning-reference>summary strong{font-size:15px;font-weight:500;color:#c6dce2}
+.learning-reference>p{font-size:12px;color:#98b2c0;line-height:1.9;margin:17px 0}.learning-reference>label{max-width:500px;margin:18px 0}.learning-reference #reference-count{font-size:11px;color:#8fa8b5}.learning-reference .knowledge-grid{margin-top:12px;max-height:none;grid-template-columns:repeat(2,minmax(0,1fr))}
+#investor-learning-root button:focus-visible,#investor-learning-root summary:focus-visible,#investor-learning-root input:focus-visible,#investor-learning-root select:focus-visible,#investor-learning-root a:focus-visible{outline:2px solid #a1dbc4;outline-offset:4px}
+@media(max-width:1000px){.learning-layout{grid-template-columns:205px minmax(0,1fr);gap:20px}.learning-path{padding:16px}.learning-controls{grid-template-columns:1fr 155px}.learning-hero{gap:20px}.learning-language{min-width:150px}.learning-status{max-width:70px}}
+@media(max-width:760px){#knowledge.knowledge-card{padding:15px 8px}.learning-hero{display:block;padding-top:10px}.learning-language{max-width:250px;margin-top:23px}.learning-layout{display:block}.learning-path{position:static;margin-bottom:24px}.learning-topic-path{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:15px 0}.learning-controls{grid-template-columns:1fr;gap:12px}.investor-lesson>summary{padding:15px 12px;gap:11px}.learning-status{display:none}.investor-lesson-body{padding:20px 15px}.learning-title strong{font-size:15px}.learning-reference .knowledge-grid{grid-template-columns:1fr}.learning-reference{padding:15px}.learning-quiz label{padding:11px 5px}.learning-mark,.learning-quiz button{min-height:43px}.learning-controls input,.learning-controls select,.learning-language select{font-size:16px!important}}

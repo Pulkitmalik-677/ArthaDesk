@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ArthaDesk: F5 pre-launch (free port, keep awake, warm up)",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-File", "${workspaceFolder}/scripts/f5_prelaunch.ps1"],
+      "presentation": {"reveal": "silent", "close": true, "focus": false, "echo": false, "panel": "shared", "showReuseMessage": false},
+      "problemMatcher": []
+    },
+    {"label":"ArthaDesk: Test today's Indian session (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-market-session","-Port","8037","-Cycles","3"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Test Bitcoin live feed (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-bitcoin","-Port","8037","-Cycles","8"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Test stock desk (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-stock-desk","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Investor platform (news + charts)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","serve","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Test news (server on 8037)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-news","-Port","8037"], "problemMatcher":[]},
+    {"label":"ArthaDesk: News model status", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","news-status"], "problemMatcher":[]},
+    {"label":"ArthaDesk: Tests", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test"], "problemMatcher":[]},
+    {"label":"PatternLens: Bitcoin 24-7 live test (server on 8035)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-bitcoin","-Port","8035"], "problemMatcher":[]},
+    {"label":"PatternLens: Prepare blind Indian benchmark", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","prepare-benchmark"], "problemMatcher":[]},
+    {"label":"PatternLens: Test live pattern integrity (server on 8035)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-live-patterns","-Port","8035","-Interval","3m","-Period","5d"], "problemMatcher":[]},
+    {"label":"PatternLens: Test chart assistant (server on 8035)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-chat","-Port","8035"], "problemMatcher":[]},
+    {"label":"PatternLens: Live chart + socket", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","serve","-Port","8035"], "problemMatcher":[]},
+    {"label":"PatternLens: Test chart socket (server on 8035)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-socket","-Port","8035"], "problemMatcher":[]},
+    {"label":"PatternLens: Offline chart workspace", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","preview-saved","-Port","8030"], "problemMatcher":[]},
+    {"label":"PatternLens: Verify interpretation backtest", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","verify-backtest","-InputRun","${input:backtestRun}"], "problemMatcher":[]},
+    {"label":"PatternLens: Full interpretation backtest", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","backtest-interpretation"], "problemMatcher":[]},
+    {"label":"PatternLens: Candle context audit (saved India data)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","audit-candles"], "problemMatcher":[]},
+    {"label":"PatternLens: Risk replay (saved India data)", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","replay-strategy"], "problemMatcher":[]},
+    {"label":"PatternLens: Indian feed check", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test-india-feed"], "problemMatcher":[]},
+    {"label":"PatternLens: Indicator audit", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","audit-indicators"], "problemMatcher":[]},
+    {"label":"PatternLens: Audit saved report", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","audit","-Report","${input:scanReport}"], "problemMatcher":[]},
+    {"label":"PatternLens: Transition research", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","research-transitions","-Report","${input:scanReport}"], "problemMatcher":[]},
+    {"label":"PatternLens: Dashboard", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","serve"], "problemMatcher":[]},
+    {"label":"PatternLens: Setup", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","setup"], "problemMatcher":[]},
+    {"label":"PatternLens: Check environment", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","check"], "problemMatcher":[]},
+    {"label":"PatternLens: Tests", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","test"], "problemMatcher":[]},
+    {"label":"PatternLens: Scan with images", "type":"process", "command":"powershell.exe", "args":["-NoProfile","-ExecutionPolicy","RemoteSigned","-File","${workspaceFolder}/run.ps1","-Action","scan","-Symbol","RELIANCE.NS","-Period","5d","-Interval","3m","-SaveImages"], "problemMatcher":[]}
+  ],
+  "inputs": [{"id":"scanReport","type":"promptString","description":"Absolute path to saved scan JSON (without surrounding quotes)"}, {"id":"backtestRun","type":"promptString","description":"Absolute interpretation-backtest report folder (without surrounding quotes)"}]
+}

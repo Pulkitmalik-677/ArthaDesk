@@ -1,0 +1,20 @@
+{
+  "version": "forward-outcome-v1",
+  "frozen_at_utc": null,
+  "entry": "open of the first bar after the signal bar closes",
+  "exit": "close of the h-th bar counted from the entry bar (entry bar is bar 1)",
+  "horizons_bars": [1, 3, 5, 10],
+  "primary_horizon_bars": 5,
+  "success": "net return after round-trip cost is strictly positive",
+  "round_trip_cost_bps": null,
+  "adverse_excursion_limit": 0.03,
+  "position_fraction": 0.1,
+  "max_drawdown_limit": 0.15,
+  "baselines": ["no_trade", "always_long", "always_short", "random_direction", "reference_trend"],
+  "random_seed": 20261116,
+  "walk_forward": {"folds": 5, "min_train_dates": 60},
+  "min_matured_signals_per_cell": 100,
+  "min_untouched_signals": 300,
+  "calibration_bins": 5,
+  "confidence_z": 1.96
+}

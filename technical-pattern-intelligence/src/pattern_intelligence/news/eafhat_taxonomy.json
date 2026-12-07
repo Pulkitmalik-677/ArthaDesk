@@ -1,0 +1,306 @@
+{
+ "Results": {
+  "kw": [
+   "revenue",
+   "profit",
+   "loss",
+   "net income",
+   "earnings",
+   "q1",
+   "q2",
+   "q3",
+   "q4",
+   "quarter",
+   "annual",
+   "fy",
+   "ebitda",
+   "margin",
+   "turnover",
+   "operating income"
+  ],
+  "ctx": "revenue profit earnings ebitda margin quarterly results"
+ },
+ "Performance": {
+  "kw": [
+   "growth",
+   "surge",
+   "slump",
+   "rally",
+   "drop",
+   "rose",
+   "fell",
+   "gain",
+   "outperform",
+   "underperform",
+   "beat",
+   "miss",
+   "record high",
+   "record low",
+   "soar",
+   "plunge",
+   "climb",
+   "tumble",
+   "advance",
+   "decline"
+  ],
+  "ctx": "growth performance stock returns momentum rally slump"
+ },
+ "Outlook": {
+  "kw": [
+   "forecast",
+   "guidance",
+   "outlook",
+   "target price",
+   "projected",
+   "expect",
+   "plan",
+   "strategy",
+   "roadmap",
+   "estimate",
+   "predict",
+   "anticipate",
+   "vision"
+  ],
+  "ctx": "forecast guidance outlook target estimate projection"
+ },
+ "Risk": {
+  "kw": [
+   "lawsuit",
+   "fine",
+   "penalty",
+   "fraud",
+   "investigation",
+   "recall",
+   "breach",
+   "default",
+   "bankrupt",
+   "warn",
+   "probe",
+   "scandal",
+   "violation",
+   "sanction",
+   "dispute",
+   "allegation",
+   "sue",
+   "court"
+  ],
+  "ctx": "risk legal regulatory penalty fraud investigation sanction"
+ },
+ "M&A": {
+  "kw": [
+   "acqui",
+   "merger",
+   "takeover",
+   "stake",
+   "buyout",
+   "acquire",
+   "deal",
+   "bid",
+   "offer",
+   "joint venture",
+   "partnership",
+   "divest",
+   "spin off",
+   "spinoff"
+  ],
+  "ctx": "merger acquisition deal stake takeover buyout divestiture"
+ },
+ "Macro": {
+  "kw": [
+   "rbi",
+   "fed ",
+   "federal reserve",
+   "interest rate",
+   "inflation",
+   "gdp",
+   "economy",
+   "monetary policy",
+   "repo rate",
+   "fiscal",
+   "budget",
+   "trade deficit",
+   "boe",
+   "ecb",
+   "central bank",
+   "rate hike",
+   "rate cut"
+  ],
+  "ctx": "macro economy interest rate inflation gdp monetary policy"
+ },
+ "Personnel": {
+  "kw": [
+   "ceo",
+   "md ",
+   "managing director",
+   "appoint",
+   "resign",
+   "hire",
+   "fire",
+   "executive",
+   "leadership",
+   "board",
+   "chairman",
+   "director",
+   "head ",
+   "chief ",
+   "officer"
+  ],
+  "ctx": "management personnel CEO appointment resignation leadership"
+ },
+ "Rating": {
+  "kw": [
+   "upgrade",
+   "downgrade",
+   "buy rating",
+   "sell rating",
+   "hold rating",
+   "neutral rating",
+   "overweight",
+   "underweight",
+   "price target",
+   "analyst",
+   "brokerage",
+   "recommendation",
+   "rated",
+   "outperform rating"
+  ],
+  "ctx": "analyst rating upgrade downgrade price target recommendation"
+ },
+ "Operations": {
+  "kw": [
+   "launch",
+   "product",
+   "plant",
+   "capacity",
+   "expansion",
+   "production",
+   "manufactur",
+   "facility",
+   "output",
+   "supply",
+   "order",
+   "contract",
+   "project",
+   "commission"
+  ],
+  "ctx": "operations production capacity launch plant expansion contract"
+ },
+ "Regulatory": {
+  "kw": [
+   "sebi",
+   "nse",
+   "bse",
+   "exchange",
+   "compliance",
+   "listed",
+   "delist",
+   "ipo",
+   "fpo",
+   "approve",
+   "licence",
+   "license",
+   "permit",
+   "clearance",
+   "regulator"
+  ],
+  "ctx": "regulatory SEBI exchange compliance listing approval"
+ },
+ "Commodity": {
+  "kw": [
+   "oil ",
+   "crude",
+   "gold ",
+   "silver ",
+   "steel ",
+   "copper",
+   "metal",
+   "commodity",
+   "coal ",
+   "gas ",
+   "rubber",
+   "palm oil",
+   "aluminium",
+   "zinc",
+   "nickel"
+  ],
+  "ctx": "commodity oil gold crude metal price supply"
+ },
+ "Corporate": {
+  "kw": [
+   "ipo",
+   "listing",
+   "agm",
+   "dividend",
+   "bonus share",
+   "buyback",
+   "rights issue",
+   "corporate action",
+   "annual general",
+   "results date",
+   "board meeting",
+   "egm",
+   "stock split"
+  ],
+  "ctx": "corporate action IPO listing dividend buyback AGM board"
+ },
+ "Market": {
+  "kw": [
+   "nifty",
+   "sensex",
+   "dow",
+   "nasdaq",
+   "s&p",
+   "ftse",
+   "index",
+   "market breadth",
+   "advance decline",
+   "market cap",
+   "benchmark",
+   "broader market",
+   "midcap",
+   "smallcap",
+   "large cap"
+  ],
+  "ctx": "market index nifty sensex benchmark breadth cap"
+ },
+ "International": {
+  "kw": [
+   "global",
+   "foreign",
+   "overseas",
+   "fii",
+   "fdi",
+   "cross-border",
+   "international",
+   "world",
+   "china",
+   "us market",
+   "europe",
+   "asia",
+   "emerging market"
+  ],
+  "ctx": "international global foreign FII FDI cross-border markets"
+ },
+ "Sentiment": {
+  "kw": [
+   "volatile",
+   "uncertain",
+   "cautious",
+   "mixed sentiment",
+   "flat",
+   "sideways",
+   "range-bound",
+   "consolidat",
+   "wait and watch",
+   "neutral view",
+   "hold view",
+   "indecisive",
+   "muted"
+  ],
+  "ctx": "sentiment volatile uncertain cautious flat mixed neutral"
+ },
+ "General": {
+  "kw": [],
+  "ctx": "financial company sector news"
+ }
+}

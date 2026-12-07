@@ -1,0 +1,10 @@
+{
+  "_comment": "Schema example only. reviewed_by is null and holidays is empty on purpose, so a qualification run reports 'blocked' instead of trusting an unreviewed calendar. Copy to nse-calendar.local.json, fill in from the exchange's published holiday circular, and set reviewed_by.",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "source_note": "Name the exchange circular or page you copied the dates from.",
+  "holidays": [],
+  "special_sessions": [
+    {"date": "YYYY-MM-DD", "open": "HH:MM:SS", "close": "HH:MM:SS", "note": "e.g. a special or shortened session. Times are IST."}
+  ]
+}

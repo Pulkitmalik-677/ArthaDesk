@@ -1,0 +1,55 @@
+/* Wide, chart-first workspace. Presentation never changes detector settings. */
+body{background:#0b1018;min-width:0}
+main{width:min(1760px,calc(100% - 32px));padding-top:16px}
+.topbar{min-height:58px;padding:0 2vw;background:#101722;backdrop-filter:none}
+.topbar .brand{font-weight:600}.topbar nav{gap:18px}
+.controls-panel{padding:16px 20px;border-radius:8px 8px 0 0;background:#121b27;gap:20px;align-items:center}
+.controls-panel h1{font-size:22px;line-height:1.2;letter-spacing:-.02em;margin:0 0 4px}
+.controls-panel .eyebrow{font-weight:500;font-size:10px;margin-bottom:5px}.controls-panel .subtle{font-size:12px}
+.feed-status{padding:9px 16px;border-radius:0 0 8px 8px;overflow-wrap:anywhere}
+.watch-strip{padding:10px 0;gap:7px}.watch-strip button{border-radius:5px;padding:7px 10px;background:#121b27}
+#connection-status{font-size:11px;color:#9cb6cc;padding:5px 8px;border:1px solid #293c51;border-radius:4px;overflow-wrap:anywhere}
+.chart-card{background:#0e151f;border-radius:8px;padding:18px;margin-top:4px}
+.chart-card>.section-title{margin-bottom:10px}.chart-card h2{font-size:20px;font-weight:600}
+.chart-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0;font-size:12px}
+.chart-toolbar button,.sequence-item button,.ladder-item button,.evidence-assistant button,.evidence-answer button{padding:8px 11px;border:1px solid #30445a;border-radius:5px;background:#162438;color:#d7e6f4;cursor:pointer;font:inherit;text-align:left;min-height:34px}
+.chart-toolbar button:hover,.sequence-item button:hover,.ladder-item button:hover,.evidence-assistant button:hover{background:#21364b}
+.chart-toolbar label{display:flex;align-items:center;gap:5px;font-size:12px;color:#b1c3d6}.chart-toolbar select{padding:5px;min-width:100px;text-transform:none}
+.chart-toolbar input[type=checkbox]{min-width:15px}.chart-toolbar #frame-latest-five{background:#21455b;border-color:#37708c}
+.research-drawer{background:#111b28;border:1px solid #29384b;border-radius:7px;margin-top:12px;min-width:0}
+.research-drawer>summary{padding:14px 16px;cursor:pointer;font-size:14px;color:#c7d7e7;font-weight:500}
+.research-drawer>section,.research-drawer>.analysis-layout{margin:0 12px 12px}
+.research-drawer>.summary-grid{margin:0 12px 12px}.research-drawer>.library-card{max-height:none;overflow:visible}
+.chart-options{margin:8px 0}.chart-options>summary{padding:10px 12px;font-size:12px}
+.chart-options #indicator-controls,.chart-options .overlay-controls{padding:6px 12px 12px;margin:0}
+.chart-options .levels-panel{margin:0 0 10px}.chart-options .levels-panel p{font-size:12px}
+.chart-card>p{font-size:12px;color:#a6b8ca;line-height:1.5}.legend{display:flex}
+.analysis-dock{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0;margin-top:12px;border:1px solid #293c51;background:#121c29;border-radius:8px;overflow:hidden}
+.current-review,.evidence-assistant{padding:22px;min-width:0}.evidence-assistant{border-left:1px solid #293c51;background:#101a27}
+.analysis-dock h2{font-size:22px;line-height:1.35;font-weight:600;letter-spacing:-.02em}.analysis-dock h3{font-size:14px;margin:16px 0 9px;font-weight:500}
+.analysis-dock p{font-size:13px;color:#b0c2d4;line-height:1.65;margin:10px 0;overflow-wrap:anywhere}
+.analysis-dock .snapshot-scope{font-size:11px;color:#8ca4bb;line-height:1.6}
+.analysis-dock .workspace-readings{padding:10px 12px;border-left:2px solid #567389;background:#0d1722;font-size:12px;font-variant-numeric:tabular-nums}
+.sequence-patterns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.sequence-item{min-width:0;padding:9px;background:#0e1722;border:1px solid #2a3b4e;border-radius:5px}
+.sequence-item button{font-size:12px;overflow-wrap:anywhere;width:100%}.sequence-item span{display:block;font-size:11px;color:#99afc4;margin-top:8px;line-height:1.5}
+.sequence-patterns small{grid-column:1/-1;font-size:11px;color:#8ca4bb;line-height:1.5}
+.current-level-ladder{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ladder-item{padding:11px;border:1px solid #293c51;border-left:3px solid #38bdf8;background:#0e1722;border-radius:4px;min-width:0}.ladder-item.resistance{border-left-color:#f59e0b}
+.ladder-item button{font-size:12px}.ladder-item strong{display:block;margin:8px 0;font-variant-numeric:tabular-nums;font-size:15px;font-weight:500;overflow-wrap:anywhere}.ladder-item span{font-size:11px;color:#9db3c8;line-height:1.5}
+.analysis-dock .scenario-copy{padding:10px 0;border-top:1px solid #2a3b4e;font-size:12px}
+.assistant-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}.assistant-heading span{font-size:11px;color:#8ca4bb}
+.assistant-prompts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.assistant-prompts button{font-size:12px}
+#evidence-question-form label{display:block;font-size:12px;color:#aec1d5;margin-bottom:7px}.question-row{display:flex;align-items:center;gap:6px}
+#evidence-question{flex:1;min-width:0;text-transform:none;width:100%;font-size:14px;padding:11px}.question-row button{flex-shrink:0}
+.evidence-assistant button:disabled{opacity:.5;cursor:not-allowed}
+.evidence-answers{display:grid;gap:9px;margin-top:14px}
+.evidence-answer{padding:13px;border:1px solid #2b3f55;border-radius:6px;background:#0c1622;min-width:0}
+.evidence-answer h3{margin:0;font-size:13px;font-weight:500;overflow-wrap:anywhere}.evidence-answer p{font-size:12px;margin:8px 0}
+.evidence-answer small{display:block;font-size:11px;line-height:1.5;color:#8ca4bb;overflow-wrap:anywhere}.evidence-answer>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.evidence-answer button{font-size:11px}
+.ai-boundary{margin-top:14px;border-top:1px solid #2b3f55;padding-top:12px}.ai-boundary summary{cursor:pointer;font-size:12px;color:#b8cce0}.ai-boundary p{font-size:12px}
+.knowledge-card{background:#111b28;border-radius:8px}.knowledge-card h2{font-size:24px}.knowledge-grid{max-height:none;overflow:visible}
+.research-drawer[open]>summary{border-bottom:1px solid #29384b;margin-bottom:12px}
+@media(max-width:1000px){.controls-panel{flex-direction:column;align-items:stretch}.analysis-dock{grid-template-columns:minmax(0,1fr)}.evidence-assistant{border-left:0;border-top:1px solid #293c51}}
+@media(max-width:600px){main{width:calc(100% - 16px);padding-top:10px}.controls-panel,.current-review,.evidence-assistant{padding:15px}.chart-card{padding:10px}.analysis-dock h2{font-size:20px}.topbar nav{gap:10px}.topbar nav a{font-size:12px}.chart-toolbar{gap:6px}.chart-toolbar button{font-size:12px}.sequence-patterns,.current-level-ladder{grid-template-columns:1fr}#chart{height:520px}#macd-chart{height:140px}#evidence-question{font-size:16px}.scan-form #symbol{width:100%}.research-drawer>summary{padding:13px;font-size:13px}.legend{font-size:11px}.analysis-dock .eyebrow{font-size:10px;line-height:1.5}}
+@media(pointer:coarse){.chart-toolbar button,.evidence-assistant button,.sequence-item button,.ladder-item button{min-height:44px}.chart-toolbar label{min-height:44px}}
