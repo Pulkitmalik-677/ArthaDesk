@@ -236,3 +236,70 @@ def test_prime_queues_rows_that_arrive_while_the_model_is_still_loading(tmp_path
     engine._thread.start()
     t.join(20)
     assert left == [0] and engine.cache.count() == 1
+
+
+# --- 128-token limit ------------------------------------------------------------------------------
+FILLER = "and the wider market kept watching every other development "
+LATE = "The market closed. " + FILLER * 20 + "Infosys profit grows."
+
+
+def test_company_inside_the_token_limit_is_scored_even_when_the_text_is_longer(tmp_path):
+    engine, scorer = fake_engine(tmp_path)
+    value = scored(engine, "Infosys profit grows. " + FILLER * 20, "Infosys", name="Infosys")
+    assert value["label"] == "positive" and sum(len(call) for call in scorer.calls) == 1
+
+
+def test_company_beyond_the_token_limit_gets_no_label_and_is_not_scored(tmp_path):
+    engine, scorer = fake_engine(tmp_path)
+    job = (LATE, "Infosys", None, "Infosys")
+    assert engine.prime([job], wait_seconds=5) == 0  # nothing to wait for
+    value = engine.analyse(LATE, "Infosys", entity_name="Infosys")
+    assert value["label"] == "unavailable" and value["score"] is None and "class_scores" not in value
+    assert value["abstention_reason"] == "evidence cut off" and value["scoring_state"] == "evidence_cut_off"
+    assert engine.enqueue([job]) == 0 and scorer.calls == []
+
+
+def test_an_earlier_mention_under_another_name_keeps_the_pair(tmp_path):
+    engine, _ = fake_engine(tmp_path)
+    text = "RIL shares moved. " + FILLER * 20 + "Reliance Industries profit grows."
+    start = text.index("Reliance Industries")
+    value = scored(engine, text, "Reliance Industries", (start, start + 19), name="Reliance Industries")
+    assert value["label"] == "positive"
+
+
+def test_cut_off_story_casts_no_vote_in_the_stock_score(tmp_path):
+    engine, _ = fake_engine(tmp_path)
+    store = NewsStore(tmp_path / "news.sqlite3")
+    source = Source("mint", "Mint", "https://example.com/feed", ("example.com",), "publisher", True, "test")
+    now = datetime.now(timezone.utc)
+    store.save(source, [
+        {"title": "Infosys profit grows", "url": "https://example.com/a", "feed_excerpt": "",
+         "published_at_utc": (now - timedelta(hours=1)).isoformat()},
+        {"title": "Market wrap for the day", "url": "https://example.com/b", "feed_excerpt": LATE,
+         "published_at_utc": (now - timedelta(hours=2)).isoformat()}])
+    result = NewsService(store=store, sentiment=engine, network_enabled=False).stock_brief("INFY.NS", refresh=False)
+    late = next(a for a in result["stories"] if a["title"] == "Market wrap for the day")
+    assert late["stock_sentiment"]["abstention_reason"] == "evidence cut off" and late["weight"] == 0
+    assert result["overall"]["stories"] == 2 and result["overall"]["scored_stories"] == 1
+    assert [d["title"] for d in result["explanation"]["drivers"]] == ["Infosys profit grows"]
+
+
+@pytest.mark.skipif(not (ROOT / "models" / "deberta-v3-base" / "spm.model").is_file(),
+                    reason="local tokenizer files are not committed")
+def test_the_real_tokenizer_agrees_about_what_the_limit_removes():
+    from transformers import AutoTokenizer
+    from pattern_intelligence.news.eafhat_model import MAX_LEN
+    scorer = sentiment_module.TorchScorer.__new__(sentiment_module.TorchScorer)
+    scorer.tokenizer = AutoTokenizer.from_pretrained(str(ROOT / "models" / "deberta-v3-base"), use_fast=False,
+                                                     local_files_only=True)
+    engine = SentimentEngine.__new__(SentimentEngine)
+    engine._scorer, engine._cut_memo = scorer, {}
+    seen = set()
+    for repeats in range(0, 30):
+        text = "The market closed. " + FILLER * repeats + "Zomato profit grows."
+        row = ("Zomato", "Results", text)
+        kept = scorer.tokenizer(sentiment_module.model_input(row), truncation=True, max_length=MAX_LEN)["input_ids"]
+        survives = scorer.tokenizer.decode(kept).count("Zomato") == 2  # the prefix and the sentence
+        assert engine._cut_off(row, "Zomato") is (not survives), repeats
+        seen.add(survives)
+    assert seen == {True, False}

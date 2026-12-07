@@ -19,9 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Condition, Lock, RLock, Thread
 
-from .entities import target_context
+from .entities import first_mention_end, target_context
 from .eafhat_taxonomy import ASPECT_CONFIG, infer_aspect
-from .eafhat_model import CLASSES as LABELS, build_eaf_text
+from .eafhat_model import CLASSES as LABELS, MAX_LEN, build_eaf_text
 from ..settings import ARTIFACTS_DIR, PROJECT_ROOT
 
 MODELS_DIR = PROJECT_ROOT / "models"
@@ -38,6 +38,14 @@ UNCERTAIN_MARGIN = 0.10
 BATCH = 32
 _LOAD_LOCK = Lock()  # first-time imports of torch/transformers must not run in two threads at once
 MAX_QUEUE = 20000
+# Recorded when the 128-token limit removes every mention of the linked company. Such a pair is not scored.
+CUT_OFF_REASON = "evidence cut off"
+
+
+def model_input(row):
+    """The exact string the model reads for one (entity name, aspect, text) row."""
+    entity, aspect, text = row
+    return build_eaf_text(entity, aspect, text, "", ASPECT_CONFIG[aspect]["ctx"])
 
 
 def policy_name():
@@ -75,10 +83,14 @@ class TorchScorer:
         self.model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
         self.model.to(self.device).eval()
 
+    def input_length(self, text):
+        """Number of tokens, special tokens included, before any truncation."""
+        return len(self.tokenizer(text, truncation=False, verbose=False)["input_ids"])
+
     def score(self, rows):
-        from .eafhat_model import MAX_LEN, get_span_masks
+        from .eafhat_model import get_span_masks
         torch = self.torch
-        texts = [build_eaf_text(entity, aspect, text, "", ASPECT_CONFIG[aspect]["ctx"]) for entity, aspect, text in rows]
+        texts = [model_input(row) for row in rows]
         out = []
         with torch.inference_mode():
             for i in range(0, len(texts), BATCH):
@@ -137,6 +149,7 @@ class SentimentEngine:
         self._error = None
         self._cv = Condition()
         self._queue = OrderedDict()
+        self._cut_memo = {}
         self._thread = None
         self._scored_this_run = 0
         self._started = False
@@ -248,6 +261,21 @@ class SentimentEngine:
     def _key(self, row):
         return (self.model_hash, row[0], row[1], text_hash(row[2]))
 
+    def _cut_off(self, row, mention):
+        """True when truncation keeps no mention of the company. Needs the loaded tokenizer; the input is not changed."""
+        length = getattr(self._scorer, "input_length", None)
+        if length is None:
+            return False
+        memo_key = (row[0], row[1], text_hash(row[2]), mention)
+        cut = self._cut_memo.get(memo_key)
+        if cut is None:
+            end = first_mention_end(row[2], row[0], mention)
+            cut = end is not None and length(model_input((row[0], row[1], row[2][:end]))) > MAX_LEN
+            if len(self._cut_memo) >= MAX_QUEUE:
+                self._cut_memo.clear()
+            self._cut_memo[memo_key] = cut
+        return cut
+
     def enqueue(self, jobs):
         """Queue (headline, mention, span, entity_name) jobs that have no stored score. Returns how many were queued."""
         self.warm_up()
@@ -256,7 +284,7 @@ class SentimentEngine:
         added = 0
         for headline, entity, span, entity_name in jobs:
             prepared = self._prepare(headline, entity, span, entity_name)
-            if prepared is None:
+            if prepared is None or self._cut_off(prepared[1], entity):
                 continue
             row = prepared[1]
             key = self._key(row)
@@ -289,7 +317,8 @@ class SentimentEngine:
         n = 0
         for headline, entity, span, entity_name in jobs:
             prepared = self._prepare(headline, entity, span, entity_name)
-            if prepared is not None and self.cache.get(self._key(prepared[1])) is None:
+            if (prepared is not None and not self._cut_off(prepared[1], entity)
+                    and self.cache.get(self._key(prepared[1])) is None):
                 n += 1
         return n
 
@@ -324,6 +353,8 @@ class SentimentEngine:
             if state == "loading":
                 self.warm_up()
             return self._unavailable(reason, state)
+        if self._cut_off(row, entity):
+            return self._unavailable(CUT_OFF_REASON, "evidence_cut_off")
         probs = self.cache.get(self._key(row))
         if probs is None:
             self.enqueue([(headline, entity, span, entity_name)])

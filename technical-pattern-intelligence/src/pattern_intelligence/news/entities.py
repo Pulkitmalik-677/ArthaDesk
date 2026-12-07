@@ -193,34 +193,54 @@ def resolve_query(value):
     return query.upper()  # Format validation and unsupported-coverage status stay explicit.
 
 
+def _accepts(alias, match, text):
+    """The linker's rules for one occurrence of one alias."""
+    tail=text[match.end():]
+    if alias == 'Reliance':
+        # The short alias is also an ordinary noun. Require proper
+        # name casing or an explicit ticker marker, even inside an
+        # excerpt. Rule out generic uses in sentence/title case.
+        ticker_marker = text[match.start()-1:match.start()] == '$' or bool(
+            re.match(r'\.NS\b', tail, re.I))
+        if not ticker_marker and (
+            not match.group()[0].isupper()
+            or _OTHER_RELIANCE_ENTITIES.match(tail)
+            or _RELIANCE_AS_NOUN.match(tail)
+        ):
+            return False
+    if _guard_rejects(alias,match,text):return False
+    tail=tail[:25].lower()
+    if alias.lower()=="sbi" and re.match(r"\s+(life|cards|card|mutual)\b",tail):return False
+    if alias.lower()=="nifty" and (re.search(r"bank\s+$",text[:match.start()],re.I) or re.match(r"\s+(bank|it|auto|pharma|midcap|smallcap|next|financial)\b",tail)):return False
+    return True
+
+
+def _occurrences(alias, text):
+    for match in re.finditer(r"(?<!\w)"+re.escape(alias)+r"(?!\w)",text,re.I):
+        if _accepts(alias,match,text):yield match
+
+
 def link_entities(text,limit=8):
     found=[]
     for symbol,(name,aliases) in ENTITIES.items():
         for alias in sorted(aliases,key=len,reverse=True):
-            accepted=None
-            for match in re.finditer(r"(?<!\w)"+re.escape(alias)+r"(?!\w)",text,re.I):
-                tail=text[match.end():]
-                if alias == 'Reliance':
-                    # The short alias is also an ordinary noun. Require proper
-                    # name casing or an explicit ticker marker, even inside an
-                    # excerpt. Rule out generic uses in sentence/title case.
-                    ticker_marker = text[match.start()-1:match.start()] == '$' or bool(
-                        re.match(r'\.NS\b', tail, re.I))
-                    if not ticker_marker and (
-                        not match.group()[0].isupper()
-                        or _OTHER_RELIANCE_ENTITIES.match(tail)
-                        or _RELIANCE_AS_NOUN.match(tail)
-                    ):
-                        continue
-                if _guard_rejects(alias,match,text):continue
-                tail=tail[:25].lower()
-                if alias.lower()=="sbi" and re.match(r"\s+(life|cards|card|mutual)\b",tail):continue
-                if alias.lower()=="nifty" and (re.search(r"bank\s+$",text[:match.start()],re.I) or re.match(r"\s+(bank|it|auto|pharma|midcap|smallcap|next|financial)\b",tail)):continue
-                accepted={"symbol":symbol,"name":name,"mention":match.group(),"start":match.start(),"end":match.end(),
-                          "method":"curated_exact_alias","confidence_kind":"rule_match_not_probability"}
+            match=next(_occurrences(alias,text),None)
+            if match:
+                found.append({"symbol":symbol,"name":name,"mention":match.group(),"start":match.start(),"end":match.end(),
+                              "method":"curated_exact_alias","confidence_kind":"rule_match_not_probability"})
                 break
-            if accepted:found.append(accepted);break
     return sorted(found,key=lambda row:row['start'])[:limit]
+
+
+def first_mention_end(text, name, mention):
+    """End offset of the earliest mention of one linked company, under any of its names. None when there is none."""
+    aliases={mention}
+    for candidate,names in ENTITIES.values():
+        if candidate==name:aliases.update(names)
+    ends=[match.end() for alias in aliases for match in _occurrences(alias,text)]
+    if ends:return min(ends)
+    match=re.search(re.escape(mention),text,re.I)
+    return match.end() if match else None
 
 
 def target_context(headline,entity,span=None):

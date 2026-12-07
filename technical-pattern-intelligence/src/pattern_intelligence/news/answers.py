@@ -63,6 +63,9 @@ def _story_answer(brief, story):
     if sentiment.get('label') in {'positive','negative','neutral'} and story.get('weight',0)>0:
         tone=(f"The classifier reads this report as {label}. Its contribution to this stock's news tone score is "
               f"{story['contribution']*100:+.1f} points at {story['weight']*100:.1f}% of the scored weight.")
+    elif sentiment.get('scoring_state')=='evidence_cut_off':
+        tone=('This report does not contribute a sentiment vote: evidence cut off. The model reads a limited length of text, '
+              'and every mention of this company falls after that limit.')
     else:
         tone='This report does not contribute a sentiment vote. '+sentiment.get('abstention_reason','The available company-specific classification is uncertain or unavailable.')
     sections.append({'title':'How it affects the news balance','text':tone+

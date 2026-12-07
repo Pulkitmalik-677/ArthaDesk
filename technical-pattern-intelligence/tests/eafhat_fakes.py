@@ -8,6 +8,10 @@ class FakeScorer:
         self.calls = []
         self._probs = probs or (lambda entity, aspect, text: (.1, .2, .7))
 
+    def input_length(self, text):
+        """One token per word, plus the two special tokens."""
+        return len(text.split()) + 2
+
     def score(self, rows):
         self.calls.append(list(rows))
         return [tuple(self._probs(*row)) for row in rows]
