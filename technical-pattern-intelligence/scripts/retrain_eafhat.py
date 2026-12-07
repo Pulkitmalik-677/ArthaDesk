@@ -23,6 +23,8 @@ masking). What differs, and why:
   (neutral only and negative only), so they reveal the answer.
 
 Modes: `timing` (short measured run and an epoch estimate), `train` (resumable), `val` (input variants on validation), `test` (once).
+`train`, `val` and `test` refuse to write or score when the data file, the preprocessing flags, the seed, the split or the
+saved checkpoint differ from what the output folder was made with.
 Run with a Python that has torch, transformers, sentencepiece, scikit-learn and pandas.
 """
 from __future__ import annotations
@@ -251,7 +253,72 @@ def rss_gb():
         return None
 
 
-def setup(args):
+# --- binding results to their inputs ------------------------------------------------------------
+BOUND = ("data_sha256", "seed", "use_contrast", "strip_boundary_prefix", "split")
+
+
+def load_data(args):
+    df = pd.read_csv(args.data)
+    for col in ("aspect_ctx", "contrast_text"):
+        df[col] = df[col].fillna("")
+    tb, aug, val, test, info = make_splits(df, args.seed)
+    tb, aug, val, test = (finish_text(f, args.strip_boundary_prefix) for f in (tb, aug, val, test))
+    return pd.concat([tb, aug], ignore_index=True), tb, val, test, info
+
+
+def binding(args, info):
+    return {"data_sha256": sha256_file(args.data), "seed": args.seed, "use_contrast": not args.no_contrast,
+            "strip_boundary_prefix": bool(args.strip_boundary_prefix), "split": info}
+
+
+def require_same(saved, current, source):
+    changed = [k for k in BOUND if not saved or saved.get(k) != current[k]]
+    if changed:
+        sys.exit(f"Refusing: {source} was made with a different {', '.join(changed)}. Nothing was written. "
+                 "Use the same data and flags, or a new --out-dir.")
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_run(args, current):
+    """An output folder belongs to one set of inputs."""
+    config = args.out_dir / "run_config.json"
+    if config.exists():
+        require_same(read_json(config), current, config.name)
+    elif any((args.out_dir / name).exists() for name in ("state.pt", "state_mid.pt", "best.pt", "selected.json")):
+        sys.exit("Refusing: the output folder holds results but no run_config.json. Nothing was written.")
+
+
+def check_selected(args, current):
+    """The selected checkpoint, and the inputs that produced it, must be the ones being scored now."""
+    check_run(args, current)
+    selected = read_json(args.out_dir / "selected.json")
+    require_same(selected.get("run_config"), current, "selected.json")
+    checkpoint = Path(selected["checkpoint"])
+    if sha256_file(checkpoint) != selected["checkpoint_sha256"]:
+        sys.exit("Refusing: the checkpoint hash differs from selected.json. Nothing was written.")
+    return selected, checkpoint
+
+
+def load_saved_states(args, current):
+    """Read the resume files and check them before anything is written."""
+    saved = {}
+    for name in ("state.pt", "state_mid.pt"):
+        path = args.out_dir / name
+        if args.resume and path.exists():
+            import torch
+            saved[name] = torch.load(path, map_location="cpu", weights_only=False)  # our own file, written by this script
+            if "binding" in saved[name]:
+                require_same(saved[name]["binding"], current, name)
+    best = (saved.get("state.pt") or {}).get("state", {}).get("best_sha256")
+    if best and sha256_file(args.out_dir / "best.pt") != best:
+        sys.exit("Refusing: best.pt is not the checkpoint recorded in state.pt. Nothing was written.")
+    return saved
+
+
+def setup(args, data=None):
     import torch
     from transformers import AutoTokenizer
     from transformers import logging as hf_logging
@@ -261,12 +328,7 @@ def setup(args):
         torch.set_num_threads(args.threads)
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    df = pd.read_csv(args.data)
-    for col in ("aspect_ctx", "contrast_text"):
-        df[col] = df[col].fillna("")
-    tb, aug, val, test, info = make_splits(df, args.seed)
-    tb, aug, val, test = (finish_text(f, args.strip_boundary_prefix) for f in (tb, aug, val, test))
-    train = pd.concat([tb, aug], ignore_index=True)
+    train, tb, val, test, info = data or load_data(args)
     tok = AutoTokenizer.from_pretrained(str(args.encoder), use_fast=False)
     return torch, device, tok, train, tb, val, test, info
 
@@ -416,7 +478,11 @@ def atomic_save(torch, obj, path):
 
 
 def mode_train(args):
-    torch, device, tok, train, tb, val, test, info = setup(args)
+    data = load_data(args)
+    current = binding(args, data[-1])
+    check_run(args, current)
+    saved = load_saved_states(args, current)
+    torch, device, tok, train, tb, val, test, info = setup(args, data)
     out = args.out_dir; out.mkdir(parents=True, exist_ok=True)
     header = run_header(args, info, train, torch, device)
     (out / "run_config.json").write_text(json.dumps(header, indent=2), encoding="utf-8")
@@ -432,15 +498,15 @@ def mode_train(args):
     swa = AveragedModel(model)
     state = {"epoch": 0, "best_f1": 0., "best_meta": None, "patience": 0, "swa_on": False, "history": []}
     state_path = out / "state.pt"
-    if args.resume and state_path.exists():
-        ck = torch.load(state_path, map_location="cpu", weights_only=False)  # our own file, written by this script
+    if "state.pt" in saved:
+        ck = saved["state.pt"]
         model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
         swa.load_state_dict(ck["swa"]); state = ck["state"]
         print(f"resumed after epoch {state['epoch']}")
     mid_path = out / "state_mid.pt"
     mid = None
-    if args.resume and mid_path.exists():
-        mk = torch.load(mid_path, map_location="cpu", weights_only=False)
+    if "state_mid.pt" in saved:
+        mk = saved["state_mid.pt"]
         if mk["epoch"] == state["epoch"] + 1:
             model.load_state_dict(mk["model"]); opt.load_state_dict(mk["opt"]); sched.load_state_dict(mk["sched"])
             mid = mk
@@ -450,7 +516,8 @@ def mode_train(args):
         t0 = time.time()
 
         def save_mid(k_done, loss_sum, _epoch=epoch):
-            atomic_save(torch, {"epoch": _epoch, "k_done": k_done, "loss": loss_sum, "model": model.state_dict(),
+            atomic_save(torch, {"epoch": _epoch, "k_done": k_done, "loss": loss_sum, "binding": current,
+                                "model": model.state_dict(),
                                 "opt": opt.state_dict(), "sched": sched.state_dict()}, mid_path)
 
         start_k, loss0 = (mid["k_done"], mid["loss"]) if mid and mid["epoch"] == epoch else (0, 0.)
@@ -482,12 +549,13 @@ def mode_train(args):
             state.update(best_f1=m_chosen["weighted_f1"], patience=0,
                          best_meta={"epoch": epoch, "weights": which, "val_metrics": m_chosen})
             atomic_save(torch, chosen.state_dict(), out / "best.pt")
+            state["best_sha256"] = sha256_file(out / "best.pt")
             print(f"  new best on validation: {state['best_f1']:.4f} (epoch {epoch}, {which} weights)", flush=True)
         else:
             state["patience"] += 1
         state["epoch"] = epoch
         atomic_save(torch, {"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-                            "swa": swa.state_dict(), "state": state}, state_path)
+                            "swa": swa.state_dict(), "state": state, "binding": current}, state_path)
         if state["swa_on"] and epoch >= P["swa_start_epoch"] + 5 and state["patience"] >= P["early_stopping"]:
             print("  early stop (validation, patience)", flush=True)
             break
@@ -499,6 +567,7 @@ def mode_train(args):
         if m["weighted_f1"] > state["best_f1"]:
             state.update(best_f1=m["weighted_f1"], best_meta={"epoch": "final_swa", "weights": "swa", "val_metrics": m})
             atomic_save(torch, swa.module.state_dict(), out / "best.pt")
+            state["best_sha256"] = sha256_file(out / "best.pt")
     sel = {"selected_on": "validation only", "best_validation_weighted_f1": state["best_f1"], **state["best_meta"],
            "checkpoint": str(out / "best.pt"), "checkpoint_sha256": sha256_file(out / "best.pt"),
            "validation_history": state["history"], "run_config": header}
@@ -511,14 +580,9 @@ def mode_test(args):
     result_path = out / "test_result.json"
     if result_path.exists():
         sys.exit(f"{result_path} exists. The test split is scored once per run; refusing to score it again.")
-    sel = json.loads((out / "selected.json").read_text(encoding="utf-8"))
-    ck = Path(sel["checkpoint"])
-    if sha256_file(ck) != sel["checkpoint_sha256"]:
-        sys.exit("checkpoint hash differs from selected.json")
-    torch, device, tok, train, tb, val, test, info = setup(args)
-    cfg = json.loads((out / "run_config.json").read_text(encoding="utf-8"))
-    if info != cfg["split"]:
-        sys.exit("split differs from the one recorded at training time")
+    data = load_data(args)
+    sel, ck = check_selected(args, binding(args, data[-1]))
+    torch, device, tok, train, tb, val, test, info = setup(args, data)
     _, EAFElite = eafhat_model.make_classes()
     model = EAFElite(args.encoder, 3, pretrained=False).to(device)
     model.load_state_dict(torch.load(ck, map_location=device, weights_only=True))
@@ -536,9 +600,9 @@ def mode_test(args):
 
 def mode_val(args):
     """Validation-only comparison of input variants. Used to choose the serving input and to check the no-label rule."""
-    sel = json.loads((args.out_dir / "selected.json").read_text(encoding="utf-8"))
-    ck = Path(sel["checkpoint"])
-    torch, device, tok, train, tb, val, test, info = setup(args)
+    data = load_data(args)
+    sel, ck = check_selected(args, binding(args, data[-1]))
+    torch, device, tok, train, tb, val, test, info = setup(args, data)
     _, EAFElite = eafhat_model.make_classes()
     model = EAFElite(args.encoder, 3, pretrained=False).to(device)
     model.load_state_dict(torch.load(ck, map_location=device, weights_only=True))
