@@ -46,6 +46,7 @@ The assistant answers from a frozen snapshot of what is on the screen and cites 
 3. `news/entities.py` links stories to the supported companies.
 4. EAF-HAT scores the tone of each story for each linked company. See [the training guide](EAF_HAT_TRAINING.md).
 5. The overall reading is a recency-weighted sum of the story tones. The screen shows each story's share of it.
+6. It uses the last 24 hours. With fewer than 3 clearly labelled stories there, it widens to 48, 72 and then 168 hours, and says so on screen.
 
 A story with an unknown date or an uncertain score does not count. Missing evidence stays "unavailable"; it is never treated as neutral. If the model files are missing, no sentiment is shown.
 

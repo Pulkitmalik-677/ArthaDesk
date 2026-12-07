@@ -62,6 +62,14 @@
     body+=`<line class="dial-tick" x1="${t1x}" y1="${t1y}" x2="${t2x}" y2="${t2y}"/>`+text(t2x+14,t2y+7,'50%','dial-end')+text(CX,CY-6,main,value!=null?'dial-number':'dial-message')+text(CX,CY+12,under,'dial-under')+text(24,CY+16,'0%','dial-end')+text(176,CY+16,'100%','dial-end');
     return {state,value,main,under,html:svg('0 0 200 118',label,body,'dial-svg'+(value==null?' is-muted':''))};
   }
+  // Under three counted stories the window already holds the whole week, so say what that week had.
+  function looked(stock,state){
+    if(!['few','no_label','no_stories'].includes(state.name))return '';
+    const total=stock.overall.stories,counted=stock.overall.scored_stories;
+    if(!total)return 'Looked back 7 days: no saved feed story names this company.';
+    const left=(stock.left_out||[]).filter(r=>r.reason!=='older than the time window used').map(r=>`${r.reason} (${r.count})`).join(', ');
+    return `Looked back 7 days: ${plural(total,'story names','stories name')} this company and ${counted} ${counted===1?'is':'are'} counted.${left?` Left out: ${left}.`:''}`;
+  }
   const CAPTION='How sure EAF-HAT is about the story labels counted here (its own output probability). It is not a measured accuracy and not a forecast.';
   function dialCard(kind,heading,dial,open,extra,rows){
     return `<div class="dial-card" data-dial-state="${e(dial.state.name)}"><h3>${e(heading)}</h3><button type="button" class="dial" data-dial="${kind}" data-focus-key="dial-${kind}" aria-expanded="${open===kind}" aria-controls="dial-how-${kind}">${dial.html}<span class="dial-hint">How this number is made</span></button>${extra}${table('dial-table-'+kind,heading,['Item','Value'],rows)}</div>`;
@@ -79,7 +87,8 @@
     const score=scoreDial(stock),conf=confidenceDial(stock),o=stock.overall;
     const scoreNote=score.state.name==='scoring'?'<p class="dial-caption">Scoring is still in progress, so this score can change.</p>':'<p class="dial-caption">Tone of the counted stories, newer ones weighing more. Not a price forecast.</p>';
     const queue=conf.state.name==='scoring'?`<p class="dial-caption" role="status">Model queue: ${conf.state.work.active} being scored, ${conf.state.work.queued} waiting.</p>`:'';
-    return `<div class="dial-row">${dialCard('score','Sentiment score',score,open,scoreNote,[['Score',score.value==null?score.main:signed(score.value)],['Band',score.under||'—'],['Stories counted',o.scored_stories]])}${dialCard('confidence','EAF-HAT confidence',conf,open,`<p class="dial-caption">${e(CAPTION)}</p>${queue}`,[['Value',conf.value==null?conf.main:percent(conf.value)],['Stories counted',o.scored_stories],['Smallest number needed',MIN_PAIRS]])}</div>${how(stock,'score',open)}${how(stock,'confidence',open)}`;
+    const reach=looked(stock,conf.state),context=reach?`<p class="dial-caption dial-reach">${e(reach)}</p>`:'';
+    return `<div class="dial-row">${dialCard('score','Sentiment score',score,open,scoreNote,[['Score',score.value==null?score.main:signed(score.value)],['Band',score.under||'—'],['Stories counted',o.scored_stories]])}${dialCard('confidence','EAF-HAT confidence',conf,open,`${context}<p class="dial-caption">${e(CAPTION)}</p>${queue}`,[['Value',conf.value==null?conf.main:percent(conf.value)],['Stories counted',o.scored_stories],['Smallest number needed',MIN_PAIRS]])}</div>${how(stock,'score',open)}${how(stock,'confidence',open)}`;
   }
 
   // ---- charts -----------------------------------------------------------------------------------

@@ -24,6 +24,9 @@ class Source:
 SOURCES = (
     Source("mint_markets","Mint · Markets","https://www.livemint.com/rss/markets",("livemint.com",)),
     Source("mint_companies","Mint · Companies","https://www.livemint.com/rss/companies",("livemint.com",)),
+    Source("mint_news","Mint · News","https://www.livemint.com/rss/news",("livemint.com",)),
+    Source("mint_industry","Mint · Industry","https://www.livemint.com/rss/industry",("livemint.com",)),
+    Source("business_standard_companies","Business Standard · Companies","https://www.business-standard.com/rss/companies-101.rss",("business-standard.com",)),
     Source("business_standard","Business Standard · Markets","https://www.business-standard.com/rss/markets-106.rss",("business-standard.com",)),
     Source("moneycontrol","Moneycontrol","https://www.moneycontrol.com/rss/MCtopnews.xml",("moneycontrol.com",)),
     Source("rbi","Reserve Bank of India","https://www.rbi.org.in/pressreleases_rss.xml",("rbi.org.in",),"official_release"),

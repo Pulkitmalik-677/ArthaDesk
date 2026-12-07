@@ -234,6 +234,11 @@ const fewHtml=charts.dashboard(pane(three.slice(0,2),{confidence:.77}));
 assert.ok(fewHtml.includes('data-news-state="few"'));
 assert.ok(dialText(fewHtml,'confidence').includes('Too few stories')&&dialText(fewHtml,'confidence').includes('is-muted'));
 assert.ok(!fewHtml.includes('77.0%'));assert.ok(fewHtml.includes('2 counted, 3 needed'));
+assert.ok(fewHtml.includes('Looked back 7 days: 2 stories name this company and 2 are counted.'),'the card says how far it looked');
+assert.ok(!readyHtml.includes('Looked back 7 days'),'no extra line once there are enough');
+assert.ok(charts.dashboard(pane([])).includes('Looked back 7 days: no saved feed story names this company.'));
+const mixedHtml=charts.dashboard(pane([...three.slice(0,1),story('m','uncertain',[.4,.2,.4],0,50)]));
+assert.ok(mixedHtml.includes('Looked back 7 days: 2 stories name this company and 1 is counted. Left out: no clear label from EAF-HAT (1).'));
 
 // Scoring in progress: the state and the queue instead of a confidence number.
 const scoringHtml=charts.dashboard(pane([...three,story('w','unavailable',null,0,1,{scoring_state:'scoring'})],{scoring:{queued:5,active:32},confidence:.75}));

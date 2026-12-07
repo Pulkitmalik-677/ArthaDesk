@@ -6,6 +6,8 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
+STORED_LIMIT=5000  # most stories one read returns; a busy week from every feed fits
+
 
 class NewsStore:
     def __init__(self,path,seed_from=None):
@@ -61,7 +63,7 @@ class NewsStore:
         current=cutoff or datetime.now(timezone.utc)
         with self.connect() as db:
             rows=db.execute('SELECT a.payload,a.last_seen FROM articles a WHERE a.first_seen<=? AND a.first_seen>=? AND NOT EXISTS (SELECT 1 FROM articles b WHERE b.source_id=a.source_id AND b.url=a.url AND (b.first_seen>a.first_seen OR (b.first_seen=a.first_seen AND b.rowid>a.rowid)) AND b.first_seen<=?) ORDER BY a.first_seen DESC,a.rowid DESC LIMIT ?',
-                (current.isoformat(),(current-timedelta(days=7)).isoformat(),current.isoformat(),min(int(limit),1000))).fetchall()
+                (current.isoformat(),(current-timedelta(days=7)).isoformat(),current.isoformat(),min(int(limit),STORED_LIMIT))).fetchall()
         result=[]
         for row in rows:
             article=json.loads(row['payload'])

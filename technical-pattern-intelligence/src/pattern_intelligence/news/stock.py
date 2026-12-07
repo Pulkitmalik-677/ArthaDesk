@@ -10,7 +10,7 @@ from .reliability import evidence_checks,tone_label
 from .insights import story_brief,stock_brief as build_investor_brief
 
 WINDOWS=(24,48,72,168)
-POLICY='stock-news-v8:validated-spans:24-48-72-168h:12h-decay:abstain:investor-reading-brief-v4'
+POLICY='stock-news-v9:validated-spans:min3-clear-24-48-72-168h:12h-decay:abstain:investor-reading-brief-v4'
 LABELLED={'positive','negative','neutral'}
 MINIMUM_PAIRS=3  # below this the confidence dial shows no number
 
@@ -24,6 +24,22 @@ def _left_out_reason(story):
         return 'model not available' if state in {'not_available','loading','error'} else 'not scored'
     if story['investor_brief']['relevance']['mention_only']:return 'passing mention only'
     return 'no clear label from EAF-HAT'
+
+
+def _is_clear(value):
+    """A story that casts a vote: a clear label with a usable score."""
+    return value.get('label') in LABELLED and value.get('score') is not None and math.isfinite(value['score'])
+
+
+def _window_hours(dated):
+    """The shortest window holding enough clear stories. A thinner week gets the shortest window that lists all of it."""
+    if not dated:return None
+    newest={}
+    for item,entity,age in sorted(dated,key=lambda row:row[2]):newest.setdefault(item['cluster_id'],(entity,age))
+    rows=list(newest.values())
+    enough=next((hours for hours in WINDOWS
+                 if sum(age<=hours and _is_clear(entity['sentiment']) for entity,age in rows)>=MINIMUM_PAIRS),None)
+    return enough or next(hours for hours in WINDOWS if all(age<=hours for _,age in rows))
 
 
 def _confidence(scored):
@@ -71,7 +87,7 @@ def analyse_stock(brief,now=None):
         if age<0:future+=1;continue
         if age>WINDOWS[-1]:continue
         dated.append((item,entity,age))
-    used=next((hours for hours in WINDOWS if any(age<=hours for _,_,age in dated)),None)
+    used=_window_hours(dated)
     selected=[row for row in dated if used is not None and row[2]<=used]
     selected.sort(key=lambda row:row[0]['published_at_utc'],reverse=True)
     # Preserve duplicates as references to a single event, never extra votes.
@@ -86,9 +102,7 @@ def analyse_stock(brief,now=None):
                'age_hours':round(age,4),'also_reported_by':[],'weight':0.,'contribution':0.}
         story['investor_brief']=story_brief(story,entity)
         groups[key]=story;stories.append(story)
-    scored=[a for a in stories if a['stock_sentiment'].get('label') in LABELLED
-            and a['stock_sentiment'].get('score') is not None
-            and math.isfinite(a['stock_sentiment']['score'])]
+    scored=[a for a in stories if _is_clear(a['stock_sentiment'])]
     weights=[math.exp(-math.log(2)*a['age_hours']/12) for a in scored]
     total=sum(weights)
     for article,weight in zip(scored,weights):
@@ -110,7 +124,11 @@ def analyse_stock(brief,now=None):
     if used is None:
         window_note='No dated coverage found in the last 7 days. No news sentiment is invented.'
     elif used==24:window_note='Based on this stock’s news published in the last 24 hours.'
-    else:window_note=f'No dated stories in the last 24 hours. Expanded to {used} hours; this is not a fresh 24-hour signal.'
+    elif not any(age<=24 for _,_,age in dated):
+        window_note=f'No dated stories in the last 24 hours. Expanded to {used} hours; this is not a fresh 24-hour signal.'
+    else:
+        window_note=(f'Fewer than {MINIMUM_PAIRS} clear stories in the last 24 hours, so older ones are included, back to {used} hours. '
+                     'Older stories weigh less; this is not a fresh 24-hour signal.')
     summary=(f"{len(stories)} distinct stories reviewed. News tone: {label.replace('_',' ')}. "
              f"{counts['bullish']} bullish, {counts['bearish']} bearish, {counts['neutral']} neutral and {counts['inconclusive']} inconclusive. "+window_note)
     left={'older than the time window used':len(dated)-len(selected),'repeat of the same headline':len(selected)-len(stories),

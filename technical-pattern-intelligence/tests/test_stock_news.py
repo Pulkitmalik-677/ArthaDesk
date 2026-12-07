@@ -8,7 +8,7 @@ import pytest
 from pattern_intelligence.news.stock import analyse_stock,summarize_story
 from pattern_intelligence.news.service import NewsService
 from pattern_intelligence.news.store import NewsStore
-from pattern_intelligence.news.sources import Source
+from pattern_intelligence.news.sources import Source,registry
 from pattern_intelligence.market_board import MarketBoard
 from pattern_intelligence.market_data import MarketDataResult
 
@@ -25,14 +25,62 @@ def story(identifier,age,score=.6,label='positive',symbol='INFY.NS',cluster=None
 def analyse(rows):return analyse_stock({'symbol':'INFY.NS','articles':rows},NOW)
 
 
-def test_stock_starts_at_24h_and_does_not_mix_in_older_good_news():
-    result=analyse([story('new',2,-.7,'negative'),story('older',30,.9)])
+def test_stock_stays_at_24h_when_24h_has_enough_clear_stories():
+    result=analyse([story('a',2,-.7,'negative'),story('b',3,-.6,'negative'),story('c',4,-.5,'negative'),story('older',30,.9)])
     assert result['window']['used_hours']==24 and not result['window']['expanded']
-    assert len(result['stories'])==1 and result['overall']['label']=='bearish'
+    assert len(result['stories'])==3 and result['overall']['label']=='bearish'
+
+
+def test_window_widens_only_as_far_as_three_clear_stories():
+    result=analyse([story('new',2),story('second',30),story('third',60),story('fourth',100)])
+    assert result['window']['used_hours']==72 and result['window']['expanded']
+    assert result['overall']['scored_stories']==3 and [a['id'] for a in result['stories']]==['new','second','third']
+    assert 'Fewer than 3 clear stories in the last 24 hours' in result['window']['note']
+    assert {'reason':'older than the time window used','count':1} in result['left_out']
+
+
+def test_stories_without_a_clear_label_do_not_fill_the_window():
+    rows=[story('a',1,.1,'uncertain'),story('b',2,.1,'uncertain'),story('c',3),story('d',30),story('e',40),story('f',100)]
+    result=analyse(rows)
+    assert result['window']['used_hours']==48 and result['overall']['scored_stories']==3
+
+
+def test_a_thin_week_lists_every_story_it_has():
+    result=analyse([story('new',2,-.7,'negative'),story('older',100,.9)])
+    assert result['window']['used_hours']==168 and len(result['stories'])==2
+    assert result['overall']['scored_stories']==2 and result['overall']['label']=='bearish'
+    assert result['overall']['confidence']['counted_pairs']==2
+
+
+def test_same_article_from_two_feeds_is_one_story_not_a_second_source(tmp_path):
+    model=Mock();model.status.return_value={'model_version':'fixture','trained_model_available':True}
+    model.analyse.return_value={'label':'positive','score':.7,'model_version':'fixture'}
+    service=NewsService(NewsStore(tmp_path/'news.sqlite3'),model,network_enabled=False)
+    item={'title':'Infosys signs a contract','url':'https://example.com/a',
+          'published_at_utc':(datetime.now(timezone.utc)-timedelta(hours=1)).isoformat()}
+    for identifier in ('companies','latest'):
+        service.store.save(Source(identifier,'Publisher '+identifier,'https://example.com/rss',('example.com',)),[dict(item)])
+    result=service.stock_brief('INFY.NS',refresh=False)
+    assert result['overall']['stories']==1 and result['stories'][0]['also_reported_by']==[]
+    assert result['funnel']['fetched']==1 and result['funnel']['this_company']==1
+
+
+def test_a_busy_week_is_not_cut_at_a_thousand_stories(tmp_path):
+    store=NewsStore(tmp_path/'news.sqlite3')
+    store.save(Source('fixture','Fixture','https://example.com/rss',('example.com',)),
+               [{'title':f'Story {i}','url':f'https://example.com/{i}','published_at_utc':None} for i in range(1200)])
+    assert len(store.articles(5000))==1200
+
+
+def test_every_enabled_feed_stays_on_a_publisher_already_approved():
+    approved={'livemint.com','business-standard.com','moneycontrol.com','rbi.org.in','sebi.gov.in','cnbc.com'}
+    enabled=[s for s in registry() if s.enabled]
+    assert {d for s in enabled for d in s.domains}<=approved
+    assert len(enabled)==10 and len({s.id for s in enabled})==10 and len({s.url for s in enabled})==10
 
 
 @pytest.mark.parametrize('age,window',[(24,24),(25,48),(49,72),(73,168),(168,168)])
-def test_expansion_only_when_24h_has_no_dated_news(age,window):
+def test_a_single_story_is_found_in_the_shortest_window_that_holds_it(age,window):
     result=analyse([story('one',age)])
     assert result['window']['used_hours']==window
     assert result['window']['expanded']==(window!=24)
@@ -202,19 +250,19 @@ def test_confidence_is_the_weighted_mean_of_the_top_class_over_counted_pairs_onl
     articles = [_pair('a', 0, (.1, .2, .7)), _pair('b', 12, (.9, .05, .05), label='negative'),
                 _pair('c', 1, (.45, .1, .45), label='uncertain'), _pair('d', None, (0, 0, 1)), _pair('e', -3, (0, 0, 1)),
                 _pair('f', 2, label='unavailable', scoring_state='evidence_cut_off'), _pair('g', 3, (0, 0, 1), cluster='a'),
-                _pair('h', 40, (0, 0, 1))]
+                _pair('h', 40, (0, 0, 1)), _pair('i', 12, (.2, .2, .6))]
     result = analyse_stock({'symbol': 'INFY.NS', 'articles': articles,
                             'coverage': {'stored_stories': 30, 'stories_naming_a_listed_company': 12, 'matching_articles': 8}})
     confidence = result['overall']['confidence']
-    # 'a' is fresh and 'b' is one half-life old, so their weights are 2/3 and 1/3.
-    assert confidence['counted_pairs'] == result['overall']['scored_stories'] == 2 and confidence['minimum_pairs'] == 3
-    assert confidence['value'] == pytest.approx((2 * .7 + .9) / 3, abs=1e-4)
-    assert result['overall']['score'] == pytest.approx((2 * .6 - .85) / 3, abs=1e-4)  # the arithmetic is unchanged
+    # 'a' is fresh, 'b' and 'i' are one half-life old, so their weights are 1/2, 1/4 and 1/4.
+    assert confidence['counted_pairs'] == result['overall']['scored_stories'] == 3 and confidence['minimum_pairs'] == 3
+    assert confidence['value'] == pytest.approx((2 * .7 + .9 + .6) / 4, abs=1e-4)
+    assert result['overall']['score'] == pytest.approx((2 * .6 - .85 + .4) / 4, abs=1e-4)  # the arithmetic is unchanged
     assert {row['reason']: row['count'] for row in result['left_out']} == {
         'older than the time window used': 1, 'repeat of the same headline': 1, 'no publication time': 1,
         'dated in the future': 1, 'no clear label from EAF-HAT': 1, 'evidence cut off': 1}
-    assert result['funnel'] == {'fetched': 30, 'listed_company': 12, 'this_company': 8, 'in_window': 4,
-                                'scored': 3, 'labelled': 2, 'counted': 2}
+    assert result['funnel'] == {'fetched': 30, 'listed_company': 12, 'this_company': 8, 'in_window': 5,
+                                'scored': 4, 'labelled': 3, 'counted': 3}
 
 
 def test_confidence_has_no_value_without_a_counted_pair():

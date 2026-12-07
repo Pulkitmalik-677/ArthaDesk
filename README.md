@@ -84,7 +84,7 @@ With the server running: `test-market-session` (during NSE hours), `test-live-pa
 
 ## Data and limits
 
-* Price data come from public feeds, with Yahoo Finance as a research fallback. An optional script, off by default, compares daily candles with NSE's public data. News comes from seven public feeds. SEntFiN is a public benchmark and is not included here.
+* Price data come from public feeds, with Yahoo Finance as a research fallback. An optional script, off by default, compares daily candles with NSE's public data. News comes from ten public feeds. SEntFiN is a public benchmark and is not included here.
 * This is a student project and a prototype. It is not investment advice and is not connected to any broker.
 * The model has not been tested on live Indian news with human labels.
 

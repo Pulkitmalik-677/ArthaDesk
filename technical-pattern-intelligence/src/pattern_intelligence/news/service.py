@@ -15,7 +15,7 @@ import copy
 
 from .sources import registry,Source
 from .feeds import fetch_feed
-from .store import NewsStore
+from .store import NewsStore,STORED_LIMIT
 from .sentiment import SentimentEngine
 from .entities import ENTITIES,LINK_POLICY,link_entities,resolve_query
 from . import social
@@ -40,7 +40,7 @@ def _brief_id(content):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()[:24]
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=20000)
 def _names_listed_company(title,excerpt):
     return bool(link_entities(title,limit=1) or link_entities(excerpt,limit=1))
 
@@ -55,7 +55,7 @@ class NewsService:
         self._snapshots=OrderedDict();self._snapshot_lock=Lock()
 
     def sources(self,articles=None):
-        rows=self.store.articles(1000) if articles is None else articles
+        rows=self.store.articles(STORED_LIMIT) if articles is None else articles
         now=datetime.now(timezone.utc)
         def freshness(source_id):
             stored=[a for a in rows if a['source_id']==source_id]
@@ -195,7 +195,7 @@ class NewsService:
             try:
                 while self.sentiment.state=='loading':time.sleep(0.5)
                 if self.sentiment.state!='ready':return
-                jobs=[self._job(item,entity) for item in self.store.articles(2000) for entity in self._links_for(item,None)]
+                jobs=[self._job(item,entity) for item in self.store.articles(STORED_LIMIT) for entity in self._links_for(item,None)]
                 for i in range(0,len(jobs),256):
                     self.sentiment.enqueue(jobs[i:i+256]);time.sleep(0.05)
             except Exception:pass
@@ -208,15 +208,17 @@ class NewsService:
             raise ValueError('Choose a listed company name, NSE symbol or NIFTY index from the suggestions.')
         refresh_state=self.refresh(symbol) if refresh else {'status':'not_requested'}
         now=datetime.now(timezone.utc)
-        stored_articles=self.store.articles(1000)
+        stored_articles=self.store.articles(STORED_LIMIT)
         source_states={s['id']:s for s in self.sources(stored_articles)}
         enriched=[];reviewed_x=social.reviewed_accounts()
-        staged=[];stored_stories=listed_stories=0
+        staged=[];stored_stories=listed_stories=0;seen_urls=set()
         for item in stored_articles:
             if item['source_id']=='x' and not social.accept_stored_post(item,reviewed_x):continue
             published=item.get('published_at_utc')
             age=(now-datetime.fromisoformat(published)).total_seconds()/3600 if published else None
             if age is not None and age>168:continue
+            if item['url'] in seen_urls:continue
+            seen_urls.add(item['url'])
             links=self._links_for(item,symbol)
             stored_stories+=1
             listed_stories+=bool(links) or _names_listed_company(item['title'],item.get('feed_excerpt') or '')

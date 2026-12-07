@@ -3,6 +3,7 @@
 Not a complete exchange instrument master. Every alias is an application-owned string; a headline is never used to create
 one. Look-alikes (a surname, a subsidiary, a common noun, a different bank) are rejected by ``ALIAS_GUARDS``, and an alias
 that cannot be made safe is left out so the story abstains instead of linking wrongly."""
+from functools import lru_cache
 import re
 
 LINK_POLICY = 'curated_alias_context_v3'
@@ -216,11 +217,17 @@ def _accepts(alias, match, text):
 
 
 def _occurrences(alias, text):
+    if alias.lower() not in text.lower():return
     for match in re.finditer(r"(?<!\w)"+re.escape(alias)+r"(?!\w)",text,re.I):
         if _accepts(alias,match,text):yield match
 
 
 def link_entities(text,limit=8):
+    return [dict(row) for row in _linked(text)[:limit]]
+
+
+@lru_cache(maxsize=20000)
+def _linked(text):
     found=[]
     for symbol,(name,aliases) in ENTITIES.items():
         for alias in sorted(aliases,key=len,reverse=True):
@@ -229,7 +236,7 @@ def link_entities(text,limit=8):
                 found.append({"symbol":symbol,"name":name,"mention":match.group(),"start":match.start(),"end":match.end(),
                               "method":"curated_exact_alias","confidence_kind":"rule_match_not_probability"})
                 break
-    return sorted(found,key=lambda row:row['start'])[:limit]
+    return tuple(sorted(found,key=lambda row:row['start']))
 
 
 def first_mention_end(text, name, mention):
