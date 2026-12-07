@@ -149,12 +149,13 @@ def test_valid_optional_local_model_cannot_replace_engine_facts(chat, monkeypatc
     calls=[]
     class Response:
         status_code=200;content=b"{}"
-        def json(self):return {"message":{"content":json.dumps({"explanation":"Trend and momentum describe different aspects of the same chart. Their disagreement needs context rather than a confident conclusion."})}}
+        def json(self):return {"message":{"content":json.dumps({"lead":"momentum"})}}
     def post(session,url,**kwargs):
         calls.append((session.trust_env,url,kwargs));return Response()
     monkeypatch.setattr(requests.Session,"post",post)
     reply=ask(chat,"Explain momentum")
-    assert reply["method"]=="ollama_grounded" and reply["facts"][0]["text"].startswith("Bearish Supertrend")
+    assert reply["method"]=="ollama_grounded" and reply["facts"][0]["id"]=="momentum"
+    assert any(fact["text"].startswith("Bearish Supertrend") for fact in reply["facts"])
     assert calls[0][0] is False and calls[0][1]=="http://127.0.0.1:11434/api/chat"
     assert calls[0][2]["allow_redirects"] is False and calls[0][2]["json"]["stream"] is False
 
@@ -178,3 +179,22 @@ def test_unverified_latest_price_is_distinct_from_frozen_support(chat,snapshot):
     assert "below historical S1" in answer["scope_notice"]
     assert "not a confirmed support break" in answer["scope_notice"]
     assert answer["facts"][0]["text"].startswith("94.00–96.00")
+
+
+@pytest.mark.parametrize("invented",[
+    "The company has just won a large overseas contract, which supports the trend.",
+    "Patient investors should keep holding this one and add on every dip.",
+])
+@pytest.mark.parametrize("extra",[{},{"lead":"trend"}])
+def test_text_written_by_the_local_model_never_reaches_the_answer(chat, monkeypatch, invented, extra):
+    plain=ask(chat,"Explain momentum")
+    monkeypatch.setenv("PATTERNLENS_CHAT_PROVIDER","ollama");monkeypatch.setenv("OLLAMA_MODEL","installed-test-model")
+    class Response:
+        status_code=200;content=b"{}"
+        def json(self):return {"message":{"content":json.dumps({"explanation":invented,**extra})}}
+    monkeypatch.setattr(requests.Session,"post",lambda *args,**kwargs:Response())
+    reply=ask(chat,"Explain momentum")
+    text=json.dumps(reply)
+    assert "overseas" not in text and "holding" not in text
+    assert reply["introduction"]==plain["introduction"] and reply["facts"]==plain["facts"]
+

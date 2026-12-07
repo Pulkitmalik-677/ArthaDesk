@@ -37,7 +37,7 @@ The browser code is in `web/`. The lessons are in `web/investor-learning-data.js
 * Supertrend 20/2 and MACD 12/26/9 are calculated once and shared by the chart and the briefing. They use only past candles.
 * Socket updates are repeated REST reads, not exchange ticks.
 
-The assistant answers from a frozen snapshot of what is on the screen and cites the candles it used. It declines to say where a price is going. An optional local Ollama model can write the introduction sentence; the facts still come from the engine.
+The assistant answers from a frozen snapshot of what is on the screen and cites the candles it used. It declines to say where a price is going. An optional local Ollama model can only pick which of those facts to show first; it writes none of the answer.
 
 ## News
 
