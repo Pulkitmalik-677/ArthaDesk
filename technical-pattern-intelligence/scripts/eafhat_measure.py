@@ -190,6 +190,16 @@ def cmd_speed(args):
 
 
 # --- stored news ------------------------------------------------------------------------------------
+def scoring_timing(requested, unfinished, seconds):
+    """Result fields and one summary line. A speed figure exists only when every requested pair finished."""
+    if unfinished:
+        return ({"status": "incomplete", "scoring_seconds_until_stopped": seconds, "seconds_per_pair": None},
+                f"- INCOMPLETE: {unfinished} of {requested} pairs were not scored within the wait, so no speed is reported")
+    per_pair = seconds / max(1, requested)
+    return ({"status": "complete", "scoring_seconds_all_pairs": seconds, "seconds_per_pair": per_pair},
+            f"- scoring time {seconds:.1f} s for {requested} pairs ({1000 * per_pair:.0f} ms per pair)")
+
+
 def cmd_stored_news(args):
     import tempfile
     from pattern_intelligence.news import sentiment as sm
@@ -237,11 +247,11 @@ def cmd_stored_news(args):
         for e in a["entities"]:
             view[e["sentiment"]["label"]] = view.get(e["sentiment"]["label"], 0) + 1
     distinct_pairs = len(set((jid, j[1], j[2], j[3]) for jid, j in jobs))
+    timing, timing_line = scoring_timing(len(jobs), left, score_s)
     res = {**header(args, sm.CHECKPOINT_PATH, rows={"stored_versions": len(versions), "distinct_urls": distinct_urls, "versions_in_app_7_day_window": app_window_versions,
                                                     "linked_versions": len(linked_versions),
                                                     "story_issuer_pairs": len(jobs), "distinct_pairs": distinct_pairs}),
-           "input_mode": sm.INPUT_MODE, "model_load_seconds": load_s, "scoring_seconds_all_pairs": score_s,
-           "seconds_per_pair": score_s / max(1, len(jobs)), "pairs_still_unscored": left,
+           "input_mode": sm.INPUT_MODE, "model_load_seconds": load_s, **timing, "pairs_still_unscored": left,
            "model_labels_all_stored_pairs": labels,
            "rule": {"top_below": sm.UNCERTAIN_TOP, "margin_below": sm.UNCERTAIN_MARGIN,
                     "uncertain_by_rule": labels.get("uncertain", 0),
@@ -254,7 +264,7 @@ def cmd_stored_news(args):
     scored = sum(labels.values()) - labels.get("unavailable", 0)
     md = (f"# EAF-HAT on the stored news\n\n- stored versions {len(versions)}; linked to at least one supported issuer: {len(linked_versions)}\n"
           f"- story-issuer pairs {len(jobs)}; scored {scored}; still unscored {left}\n- model labels (rule {sm.UNCERTAIN_TOP}/{sm.UNCERTAIN_MARGIN}): {labels}\n"
-          f"- the app's own view (168 h window and relevance gate): {view}\n- scoring time {score_s:.1f} s for {len(jobs)} pairs ({1000 * score_s / max(1, len(jobs)):.0f} ms per pair), model load {load_s:.1f} s\n")
+          f"- the app's own view (168 h window and relevance gate): {view}\n{timing_line}\n- model load {load_s:.1f} s\n")
     write("m5_stored_news", res, md)
 
 
