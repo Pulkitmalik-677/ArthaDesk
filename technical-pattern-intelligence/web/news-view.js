@@ -26,5 +26,9 @@
     const scope=Number.isInteger(count)&&count>0?count+' curated Indian instruments (stocks and the NIFTY indices)':'a curated list of Indian instruments';
     return 'News coverage: '+scope+'. Other chart symbols show prices and technical evidence only, with no stock news.';
   }
-  const api={escape,safeLink,tone,filter,time,evidencePanel,storyTimes,coverageLine,setDirectoryCount,TIME_NOTE};if(typeof module==='object')module.exports=api;else root.ArthaNewsView=api;
+  // An answer is shown only while the briefing it was made from is still the one on screen.
+  function answerIsCurrent({answer,requestedId,requestedSymbol,selected,stock}){
+    return selected===requestedSymbol&&stock?.brief_id===requestedId&&answer?.brief_id===requestedId;
+  }
+  const api={escape,safeLink,tone,filter,time,evidencePanel,storyTimes,coverageLine,setDirectoryCount,answerIsCurrent,TIME_NOTE};if(typeof module==='object')module.exports=api;else root.ArthaNewsView=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

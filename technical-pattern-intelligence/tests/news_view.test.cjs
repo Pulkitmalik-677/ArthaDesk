@@ -153,3 +153,13 @@ for(const [status,phrase] of [['rate_limited','temporarily limited'],['credentia
   assert.ok(!/<script|onerror=/.test(html));
 }
 console.log('X state rendering checks passed: disabled, setup steps, rejected credentials, entitlement, rate limit, quota and failures.');
+
+// A stale answer is dropped: the briefing on screen has another ID, or the stock changed.
+const asked={requestedId:'a'.repeat(24),requestedSymbol:'INFY.NS',selected:'INFY.NS'};
+const answer={brief_id:asked.requestedId};
+assert.equal(v.answerIsCurrent({...asked,answer,stock:{brief_id:asked.requestedId}}),true);
+assert.equal(v.answerIsCurrent({...asked,answer,stock:{brief_id:'b'.repeat(24)}}),false);
+assert.equal(v.answerIsCurrent({...asked,answer,stock:null}),false);
+assert.equal(v.answerIsCurrent({...asked,selected:'TCS.NS',answer,stock:{brief_id:asked.requestedId}}),false);
+assert.equal(v.answerIsCurrent({...asked,answer:{brief_id:'b'.repeat(24)},stock:{brief_id:asked.requestedId}}),false);
+console.log('Stale answer checks passed: changed briefing, changed stock and mismatched answer are dropped.');

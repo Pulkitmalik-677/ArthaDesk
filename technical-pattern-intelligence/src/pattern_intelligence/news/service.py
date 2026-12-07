@@ -5,6 +5,7 @@ No technical/news probability fusion; no unsourced generated market narrative.
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone,timedelta
 import hashlib
+import json
 import math
 import re
 from threading import Lock,Thread
@@ -22,6 +23,20 @@ from ..news_contract import NewsEvidence
 from .stock import analyse_stock
 from .insights import assess_relevance
 from .answers import explain_brief
+
+
+def _stable(value):
+    """Floats to 4 places, so that unchanged content hashes alike while the clock moves."""
+    if isinstance(value,float):return round(value,4)+0.0
+    if isinstance(value,dict):return {key:_stable(item) for key,item in value.items()}
+    if isinstance(value,(list,tuple)):return [_stable(item) for item in value]
+    return value
+
+
+def _brief_id(content):
+    """One ID per answer-relevant content: a changed score, label or weight is a different briefing."""
+    text=json.dumps(_stable(content),sort_keys=True,ensure_ascii=False,default=str)
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:24]
 
 
 class NewsService:
@@ -285,15 +300,21 @@ class NewsService:
                 'Entity aliases are curated, incomplete and can miss mentions; unmatched stories have no stock sentiment.',
                 'Repeated headlines and publisher feeds are not independent votes. Tone is not a price forecast.',
                 'X and licensed agency content need separate credentials/entitlements. Sources can be stale or unavailable.']}
-        identity={'symbol':result['symbol'],'articles':[a['id'] for a in result['articles']],
-                  'model_version':result['model']['model_version'],'inference_version':result['model'].get('inference_version'),
-                  'entity_link_policy':LINK_POLICY}
-        result['brief_id']=hashlib.sha256(str(identity).encode()).hexdigest()[:24]
+        result['brief_id']=_brief_id({'symbol':result['symbol'],
+            'model_version':result['model']['model_version'],'inference_version':result['model'].get('inference_version'),
+            'entity_link_policy':LINK_POLICY,
+            'articles':[{**{key:a.get(key) for key in ('id','title','url','source_name','eligible_for_tone')},
+                         'entities':[[e['symbol'],e['sentiment']] for e in a['entities']]} for a in result['articles']],
+            'watch':result['watch'],'citations':result['briefing']['citations'],
+            'counts':[result['coverage']['matching_articles'],result['coverage']['unique_headline_clusters']]})
+        self._remember(result,now)
+        return result
+
+    def _remember(self,result,when):
         with self._snapshot_lock:
-            self._snapshots[result['brief_id']]=(now,copy.deepcopy(result))
+            self._snapshots[result['brief_id']]=(when,copy.deepcopy(result))
             self._snapshots.move_to_end(result['brief_id'])
             while len(self._snapshots)>24:self._snapshots.popitem(last=False)
-        return result
 
     def stock_brief(self,symbol,refresh=True):
         symbol=resolve_query(symbol)
@@ -303,17 +324,18 @@ class NewsService:
         result.update({'model':brief['model'],'sources':brief['sources'],'coverage':brief['coverage'],
                        'query_coverage':brief['query_coverage'],'technical_news_fusion':brief['technical_news_fusion'],
                        'entity_link_policy':brief['entity_link_policy']})
-        identity=(symbol,result['policy_version'],result['entity_link_policy'],result['window']['used_hours'],
-                  [a['id'] for a in result['stories']],brief['model']['model_version'],brief['model'].get('inference_version'))
-        result['brief_id']=hashlib.sha256(str(identity).encode()).hexdigest()[:24]
         citations={a['id']:{k:a[k] for k in ['id','title','url','source']} for a in result['explanation']['drivers'][:3]}
         for article in result['morning_brief']['entries']:
             citations.setdefault(article['id'],{k:article[k] for k in ['id','title','url','source']})
         result['briefing']={'citations':list(citations.values())[:10]}
-        with self._snapshot_lock:
-            self._snapshots[result['brief_id']]=(datetime.now(timezone.utc),copy.deepcopy(result))
-            self._snapshots.move_to_end(result['brief_id'])
-            while len(self._snapshots)>24:self._snapshots.popitem(last=False)
+        story_keys=('id','title','url','source_name','published_at_utc','stock_sentiment','weight','contribution',
+                    'investor_brief','also_reported_by')
+        result['brief_id']=_brief_id({'symbol':symbol,'model_version':brief['model']['model_version'],
+            'inference_version':brief['model'].get('inference_version'),
+            **{key:result[key] for key in ('policy_version','entity_link_policy','window','overall','evidence_checks',
+                                           'investor_brief','morning_brief','briefing')},
+            'stories':[{key:story.get(key) for key in story_keys} for story in result['stories']]})
+        self._remember(result,datetime.now(timezone.utc))
         return result
 
     def explain(self,brief_id,question):

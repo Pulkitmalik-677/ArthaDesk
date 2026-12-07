@@ -150,7 +150,7 @@ const xai=`<details class="stock-xai" id="stock-xai"><summary>Explain the overal
     event.preventDefault();const question=q('#stock-news-question-input').value.trim();if(!question||!stock||newsBusy)return;
     answerController?.abort();answerController=new AbortController();const id=stock.brief_id,scope=selected;q('#stock-news-answer').textContent='Reading the score and its sources…';
     const requestController=answerController;let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;requestController.abort();},15000);
-    try{const response=await fetch('/api/news/explain',{method:'POST',headers:{'Content-Type':'application/json'},signal:requestController.signal,body:JSON.stringify({brief_id:id,question})});if(!response.ok)throw Error('Refresh this stock’s news and try again.');const answer=await response.json();if(selected!==scope||stock?.brief_id!==id)return;q('#stock-news-answer').innerHTML=R.answer(answer);q('#stock-news-question-input').value='';}
+    try{const response=await fetch('/api/news/explain',{method:'POST',headers:{'Content-Type':'application/json'},signal:requestController.signal,body:JSON.stringify({brief_id:id,question})});if(!response.ok)throw Error('Refresh this stock’s news and try again.');const answer=await response.json();if(!v.answerIsCurrent({answer,requestedId:id,requestedSymbol:scope,selected,stock}))return;q('#stock-news-answer').innerHTML=R.answer(answer);q('#stock-news-question-input').value='';}
     catch(error){if(selected===scope&&stock?.brief_id===id&&(error.name!=='AbortError'||timedOut))q('#stock-news-answer').textContent=timedOut?'The explanation took too long. Try again.':error.message;}
     finally{clearTimeout(timeout);}
   });
