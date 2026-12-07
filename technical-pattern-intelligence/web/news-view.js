@@ -30,5 +30,11 @@
   function answerIsCurrent({answer,requestedId,requestedSymbol,selected,stock}){
     return selected===requestedSymbol&&stock?.brief_id===requestedId&&answer?.brief_id===requestedId;
   }
-  const api={escape,safeLink,tone,filter,time,evidencePanel,storyTimes,coverageLine,setDirectoryCount,answerIsCurrent,TIME_NOTE};if(typeof module==='object')module.exports=api;else root.ArthaNewsView=api;
+  // Scoring is unfinished while jobs are queued or being scored, or while a story in this answer still has no score.
+  function scoringWork(model,stories){
+    const s=model?.scoring||{},queued=s.queued??s.pending??0,active=s.active??0;
+    const waiting=(stories||[]).filter(a=>a.stock_sentiment?.scoring_state==='scoring').length;
+    return {queued,active,waiting,unfinished:model?.state==='loading'||(model?.state==='ready'&&(queued+active+waiting>0))};
+  }
+  const api={escape,safeLink,tone,filter,time,evidencePanel,storyTimes,coverageLine,setDirectoryCount,answerIsCurrent,scoringWork,TIME_NOTE};if(typeof module==='object')module.exports=api;else root.ArthaNewsView=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

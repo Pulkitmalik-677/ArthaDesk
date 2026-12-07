@@ -112,12 +112,12 @@
   }
   rail.addEventListener('click',event=>{const button=event.target.closest('[data-market-symbol]');if(button)selectStock(button.dataset.marketSymbol);});
   q('#market-search').addEventListener('input',()=>{renderMarket();clearTimeout(searchTimer);searchTimer=setTimeout(refreshQuotes,400);});
-  const modelNotice=m=>{const pending=m?.scoring?.pending||0;
-    if(!m||m.state==='ready'&&!pending)return '';
-    const text=m.state==='loading'?'EAF-HAT is loading. No sentiment is shown until it is ready.':m.state==='not_available'?'Model not available. No sentiment is shown and no other model is used.':m.state==='error'?'EAF-HAT could not be loaded. No sentiment is shown and no other model is used.':`EAF-HAT is scoring ${pending} saved ${pending===1?'story':'stories'}. Some stories show no sentiment yet.`;
+  const modelNotice=(m,stories)=>{const work=v.scoringWork(m,stories),pending=work.queued+work.active;
+    if(!m||m.state==='ready'&&!work.unfinished)return '';
+    const text=m.state==='loading'?'EAF-HAT is loading. No sentiment is shown until it is ready.':m.state==='not_available'?'Model not available. No sentiment is shown and no other model is used.':m.state==='error'?'EAF-HAT could not be loaded. No sentiment is shown and no other model is used.':pending?`EAF-HAT is scoring ${pending} saved ${pending===1?'story':'stories'}. Some stories show no sentiment yet.`:'EAF-HAT has just finished scoring. This view updates shortly.';
     return `<p class="desk-notice" role="status" data-eafhat-state="${e(m.state)}">${e(text)}</p>`;};
   let modelRetryTimer=null;
-  const scheduleModelRetry=()=>{clearTimeout(modelRetryTimer);const m=stock?.model;if(!m||m.state==='not_available'||m.state==='error'||(m.state==='ready'&&!(m.scoring?.pending>0)))return;
+  const scheduleModelRetry=()=>{clearTimeout(modelRetryTimer);if(!v.scoringWork(stock?.model,stock?.stories).unfinished)return;
     const scope=selected;modelRetryTimer=setTimeout(()=>{if(selected===scope&&!newsBusy&&active())loadNews();},6000);};
   function renderStock(){
     const detailKey=d=>d.id||d.dataset.storyEvidence||d.dataset.readerDetail;
@@ -128,7 +128,7 @@
 const xai=`<details class="stock-xai" id="stock-xai"><summary>Explain the overall sentiment</summary><p>Scored stories have a model tone score and a recency weight. Their contributions add up to the overall score; displayed figures are rounded. Uncertain or unavailable classifications have no vote.</p><div class="xai-formula">${score==null?'No aggregate score: insufficient classified evidence.':`Σ (story weight × story tone) = ${signed(stock.explanation.contribution_sum*100)}/100`}<br>Recency half-life: 12h · Neutral band: −15 to +15</div>${drivers.map(d=>`<div class="xai-driver">${link(d.url,d.title)}<p><span>Story tone ${signed(d.sentiment_score*100)}/100 · weight ${(d.recency_weight*100).toFixed(1)}%</span><strong class="${d.contribution<0?'bearish':'bullish'}">${signed(d.contribution*100)} points</strong></p><div class="driver-track"><i class="${d.contribution<0?'bearish':''}" style="width:${Math.min(100,Math.abs(d.contribution)*100)}%"></i></div></div>`).join('')}<p>Exact additive attribution over the news classifier, not a price-impact model. Exact duplicate headlines count once; differently worded reports may overlap. Neutral stories can have a small signed tone because the score compares positive and negative class scores. Scores and fixed thresholds are not calibrated forecasts.</p></details>`;
 
     const sourceDetails=`<details class="desk-source-details" id="stock-sources"><summary>Sources, model & limitations</summary><p>Active: ${stock.model.trained_model_available?'EAF-HAT, our entity-aware sentiment model':stock.model.state==='loading'?'EAF-HAT is loading':'EAF-HAT model not available, so no sentiment is shown'}. This model has not been independently validated on live reports. The briefing separates reported facts, reading context and unknown details. Sources are not independently fact-checked.</p>${stock.sources.map(s=>`<div class="desk-source-row"><strong>${e(s.name)}</strong>${e(s.status.replaceAll('_',' '))}${s.content_freshness?.status==='stale_dated_items'?' · stale dated content excluded':''}${s.content_freshness?.status==='undated_items_only'?' · publication time unknown; not included in today’s score':''}</div>`).join('')}<p>Personal research use. Full-article scraping and public redistribution are not enabled.</p></details>`;
-    q('#stock-news-result').innerHTML=modelNotice(stock.model)+R.result(stock,xai,sourceDetails,newsFilter);scheduleModelRetry();
+    q('#stock-news-result').innerHTML=modelNotice(stock.model,stock.stories)+R.result(stock,xai,sourceDetails,newsFilter);scheduleModelRetry();
     briefPane.innerHTML=R.morning(stock,instruments.find(i=>i.symbol===selected)?.name||selected);
     for(const details of news.querySelectorAll('details'))details.open=expanded.has(detailKey(details));
     news.scrollTop=scroll;briefPane.scrollTop=briefScroll;

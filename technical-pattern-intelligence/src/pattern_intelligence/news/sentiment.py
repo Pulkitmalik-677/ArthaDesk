@@ -149,6 +149,7 @@ class SentimentEngine:
         self._error = None
         self._cv = Condition()
         self._queue = OrderedDict()
+        self._active = set()  # keys taken off the queue and not yet stored; guarded by _cv, like the queue
         self._cut_memo = {}
         self._thread = None
         self._scored_this_run = 0
@@ -184,14 +185,15 @@ class SentimentEngine:
                  "not_available": "Model not available: the EAF-HAT weights or tokenizer files are missing from the local models folder. No sentiment is shown and no other model is used.",
                  "error": "EAF-HAT could not be loaded. No sentiment is shown and no other model is used."}
         with self._cv:
-            pending = len(self._queue)
+            queued, active, done = len(self._queue), len(self._active), self._scored_this_run
         return {"method": "eaf_hat" if state == "ready" else "unavailable", "state": state,
                 "trained_model_available": state == "ready", "eaf_hat_available": state == "ready",
                 "model_version": self._model_version(), "inference_policy": policy_name(),
                 "inference_version": self.inference_version(), "input_mode": INPUT_MODE,
                 "metrics": None,
                 "metrics_scope": "EAF-HAT numbers come from a group-disjoint validation and test split of the SEntFiN headlines. They are not live-news accuracy; see NEWS_MODULE.md.",
-                "scoring": {"pending": pending, "backlog": self.backlog, "scored_this_run": self._scored_this_run,
+                "scoring": {"pending": queued + active, "queued": queued, "active": active, "done": done,
+                            "backlog": self.backlog, "scored_this_run": done,
                             "cached_for_this_model": self.cache.count(self.model_hash) if self.model_hash else 0},
                 "load_error": self._error, "note": notes[state] + " Scores are uncalibrated sentiment-class scores, never price probabilities."}
 
@@ -230,22 +232,26 @@ class SentimentEngine:
                 batch = []
                 while self._queue and len(batch) < BATCH:
                     batch.append(self._queue.popitem(last=False))
+                self._active = {key for key, _ in batch}
             try:
-                self._score_and_store([(key, row) for key, row in batch])
+                self._score_and_store(batch)
             except Exception as exc:
                 with self._cv:
                     self._state, self._error = "error", f"{type(exc).__name__} while scoring"
                     self._queue.clear()
+                    self._active = set()
                     self._cv.notify_all()
                 return
 
     def _score_and_store(self, keyed_rows):
+        taken = [key for key, _ in keyed_rows]
         keyed_rows = [(k, r) for k, r in keyed_rows if self.cache.get(k) is None]
         if keyed_rows:
             probs = self._scorer.score([row for _, row in keyed_rows])
             self.cache.put_many([(key, p) for (key, _), p in zip(keyed_rows, probs)])
+        with self._cv:  # leaves "active" only after its scores are stored
             self._scored_this_run += len(keyed_rows)
-        with self._cv:
+            self._active.difference_update(taken)
             self._cv.notify_all()
 
     # --- scoring API --------------------------------------------------------------------------------
@@ -291,7 +297,7 @@ class SentimentEngine:
             with self._cv:
                 if len(self._queue) >= MAX_QUEUE:
                     break
-                if key in self._queue or self.cache.get(key) is not None:
+                if key in self._queue or key in self._active or self.cache.get(key) is not None:
                     continue
                 self._queue[key] = row
                 added += 1

@@ -163,3 +163,16 @@ assert.equal(v.answerIsCurrent({...asked,answer,stock:null}),false);
 assert.equal(v.answerIsCurrent({...asked,selected:'TCS.NS',answer,stock:{brief_id:asked.requestedId}}),false);
 assert.equal(v.answerIsCurrent({...asked,answer:{brief_id:'b'.repeat(24)},stock:{brief_id:asked.requestedId}}),false);
 console.log('Stale answer checks passed: changed briefing, changed stock and mismatched answer are dropped.');
+
+// Quick retry continues until nothing is queued, nothing is active and every shown story has its score.
+const modelAt=(queued,active)=>({state:'ready',scoring:{queued,active,pending:queued+active}});
+const waitingStory=[{stock_sentiment:{scoring_state:'scoring'}}],doneStory=[{stock_sentiment:{scoring_state:'scored'}}];
+assert.equal(v.scoringWork(modelAt(0,1),doneStory).unfinished,true);
+assert.equal(v.scoringWork(modelAt(4,0),doneStory).unfinished,true);
+assert.equal(v.scoringWork(modelAt(0,0),waitingStory).unfinished,true);
+assert.equal(v.scoringWork(modelAt(0,0),doneStory).unfinished,false);
+assert.equal(v.scoringWork({state:'loading'},[]).unfinished,true);
+assert.equal(v.scoringWork({state:'not_available'},waitingStory).unfinished,false);
+assert.equal(v.scoringWork({state:'error'},waitingStory).unfinished,false);
+console.log('Scoring progress checks passed: queued, active, waiting stories and unavailable model.');
+

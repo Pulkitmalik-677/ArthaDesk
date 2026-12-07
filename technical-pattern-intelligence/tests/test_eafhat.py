@@ -6,6 +6,7 @@ local checkpoint is absent (it is never committed).
 import hashlib
 import json
 import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -303,3 +304,61 @@ def test_the_real_tokenizer_agrees_about_what_the_limit_removes():
         assert engine._cut_off(row, "Zomato") is (not survives), repeats
         seen.add(survives)
     assert seen == {True, False}
+
+
+# --- queued and active counts ---------------------------------------------------------------------
+class _Gate(FakeScorer):
+    """Holds every batch until the test opens it, so the counts can be read while work is running."""
+    def __init__(self, fail=False):
+        super().__init__()
+        self.started, self.release, self.fail = threading.Event(), threading.Event(), fail
+
+    def score(self, rows):
+        self.started.set()
+        assert self.release.wait(10)
+        if self.fail:
+            raise RuntimeError("scoring broke")
+        return super().score(rows)
+
+
+def _jobs(n):
+    return [(f"Infosys profit grows {i}", "Infosys", None, "Infosys") for i in range(n)]
+
+
+def _counts(engine):
+    scoring = engine.status()["scoring"]
+    return scoring["queued"], scoring["active"], scoring["done"], scoring["pending"]
+
+
+def _until(check):
+    deadline = time.monotonic() + 10
+    while not check():
+        assert time.monotonic() < deadline
+        time.sleep(.01)
+
+
+@pytest.mark.parametrize("n", [1, 32, 33])
+def test_status_counts_the_batch_that_is_being_scored(tmp_path, n):
+    scorer = _Gate()
+    engine = SentimentEngine(cache_db=tmp_path / "s.sqlite3", scorer=scorer)
+    jobs = _jobs(n)
+    with engine._cv:  # queue every job before the worker can take the first one
+        assert engine.enqueue(jobs) == n
+    assert scorer.started.wait(10)
+    batch = min(n, 32)
+    assert _counts(engine) == (n - batch, batch, 0, n)
+    assert engine.enqueue(jobs) == 0 and _counts(engine) == (n - batch, batch, 0, n)  # not queued twice
+    scorer.release.set()
+    _until(lambda: engine.status()["scoring"]["done"] == n)
+    assert _counts(engine) == (0, 0, n, 0) and engine.cache.count() == n
+
+
+def test_a_failed_batch_leaves_nothing_counted_as_running(tmp_path):
+    scorer = _Gate(fail=True)
+    engine = SentimentEngine(cache_db=tmp_path / "s.sqlite3", scorer=scorer)
+    engine.enqueue(_jobs(3))
+    assert scorer.started.wait(10) and engine.status()["scoring"]["pending"] == 3
+    scorer.release.set()
+    _until(lambda: engine.state == "error")
+    assert _counts(engine) == (0, 0, 0, 0) and engine.cache.count() == 0
+
