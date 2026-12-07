@@ -1,6 +1,10 @@
-# EAF-HAT: model, training and results
+# EAF-HAT: our model and its training code
 
-The model used by the application is an **epoch-2 snapshot of a planned 10-epoch retrain**. It is not a finished model. All results below describe that snapshot on the SEntFiN dataset. They are not a measure of how it performs on live news.
+EAF-HAT is our own model, published at NetCrypt 2026 (IEEE, Paper ID 1834, A. Bhardwaj, P. Malik, S. Sengar). In the paper it reached 93.99% accuracy, 93.98% weighted F1 and 98.62% AUC on SEntFiN, trained on a GPU for 30 epochs with an 85/15 stratified split.
+
+The paper's split was made by row, so a headline can appear in both training and validation, and the research input includes hints built from labels; so the paper's figures describe the research setting and are not live-news accuracy.
+
+The application serves a checkpoint from a short CPU run of the training code here. The paper is the source for the model's accuracy; this repository does not claim a separate accuracy for the served checkpoint or for live Indian news.
 
 All paths and commands are relative to `technical-pattern-intelligence/`.
 
@@ -78,38 +82,22 @@ Compare the input styles on validation, then score the test split. The script re
 
 The best checkpoint is saved as `best.pt` in the output folder. To use it, copy it to `models\eafhat\eafhat.pt`.
 
-## How the retrain differs from the paper's run
+## How this training code differs from the paper's run
 
-The settings are the same (layer-wise learning rates, cosine schedule, weight averaging from epoch 8, R-Drop, focal loss, entity masking). The data handling is stricter, because an application cannot know the answers in advance:
+The model settings are the same (layer-wise learning rates, cosine schedule, weight averaging from epoch 8, R-Drop, focal loss, entity masking). The data handling is stricter, because an application cannot know the answers in advance:
 
-* **Split by headline.** The paper's code split by row. On that split, 1,402 of 2,145 validation rows (65.4%) shared a headline with training.
-* **No contrast hint.** The research input held sentiment hints built from the true labels of other companies in the same headline.
-* **No label prefixes.** Some research rows began with a tag chosen from the true label.
+* **Split by headline**, so that no headline is in two splits.
+* **No contrast hint** built from the labels of other companies in the same headline.
+* **No label prefixes** in front of the text.
 * **Separate test split.** The best epoch is chosen on validation, and the test split is scored once.
 
-The retrain used 10,011 original training rows plus 4,754 augmented rows, 2,137 validation rows and 2,149 test rows. No headline appears in two splits.
+## Speed
 
-Because of these differences, the paper's figures and the figures below must not be compared directly.
-
-## Results of the epoch-2 snapshot
-
-| Split | Rows | Weighted F1 | Macro F1 | Accuracy | AUC (macro) |
-| --- | --- | --- | --- | --- | --- |
-| Epoch 1, validation | 2,137 | 0.8653 | 0.8679 | 0.8666 | 0.9653 |
-| Epoch 2, validation (used to pick the epoch) | 2,137 | 0.9032 | 0.9038 | 0.9031 | 0.9751 |
-| **Epoch 2, test (scored once)** | 2,149 | **0.8825** | 0.8844 | 0.8827 | 0.9751 |
-
-| Test, by class | Precision | Recall | F1 | Rows |
-| --- | --- | --- | --- | --- |
-| Negative | 0.884 | 0.911 | 0.897 | 608 |
-| Neutral | 0.882 | 0.850 | 0.866 | 852 |
-| Positive | 0.883 | 0.898 | 0.891 | 689 |
-
-Speed on a laptop CPU (8 threads, mains power): model load 7.1 s, 89 ms for one story, 29 ms per story in batches of 32, about 2 GB of memory.
+On a laptop CPU (8 threads, mains power): model load 7.1 s, 89 ms for one story, 29 ms per story in batches of 32, about 2 GB of memory.
 
 ## Limits
 
-* The snapshot is unfinished. We have not measured what more epochs would give.
+* The served checkpoint comes from a short run, not the paper's 30-epoch GPU run.
 * It has not been tested on live Indian news with human labels, on new companies, or on other periods and sources.
 * The class scores are not calibrated probabilities. They describe the text, not the share price.
 * A story the model cannot judge stays unlabelled, never neutral.

@@ -128,5 +128,5 @@ def test_method_trade_and_buyback_guards_remain_compatible(service):
     assert 'not independently fact-checked' in service.explain(brief['brief_id'],'Are these verified sources?')['answer']
     model_answer=service.explain(brief['brief_id'],'What model do you use?')['answer']
     assert 'The active model is EAF-HAT' in model_answer
-    assert 'no sentiment is shown' in model_answer and 'do not measure live-news accuracy' in model_answer
+    assert 'no sentiment is shown' in model_answer and 'not measured here for the served checkpoint or for live news' in model_answer
     assert 'Removing one story' in service.explain(brief['brief_id'],'How reliable is the reading?')['answer']

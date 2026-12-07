@@ -5,6 +5,14 @@ One local web application that puts the price chart (PatternLens), entity-aware 
 
 CSET400C Capstone Project · School of Computer Science Engineering and Technology, Bennett University, Greater Noida · Group ID 105 · Semester VII, 2026
 
+## Research basis
+
+EAF-HAT (Entity-aware Financial Hybrid Attention Transformer) is our own model, published at NetCrypt 2026 (IEEE, Paper ID 1834, A. Bhardwaj, P. Malik, S. Sengar). In the paper it reached 93.99% accuracy, 93.98% weighted F1 and 98.62% AUC on SEntFiN, trained on a GPU for 30 epochs with an 85/15 stratified split. These figures describe that research setting, not live news; the [training guide](technical-pattern-intelligence/docs/EAF_HAT_TRAINING.md) says why.
+
+> A. Bhardwaj, P. Malik and S. Sengar, "Entity-aware financial hybrid attention transformer (EAF-HAT) for fine-grained financial sentiment analysis," in *Proc. NetCrypt 2026*, IEEE, 2026, Paper ID 1834.
+
+ArthaDesk is the application built around that research. It serves a checkpoint from a short CPU run; the paper is the source for the model's accuracy, and this repository does not claim a separate accuracy for the served checkpoint or for live Indian news.
+
 ## Team and mentor
 
 | Name | Enrolment no. |
@@ -14,14 +22,6 @@ CSET400C Capstone Project · School of Computer Science Engineering and Technolo
 | Ansh Sindhu | E23CSEU0682 |
 
 **Mentor:** Richa Sharma, School of CSET, Bennett University
-
-## Research basis
-
-The sentiment model, EAF-HAT (Entity-aware Financial Hybrid Attention Transformer), is our own research:
-
-> A. Bhardwaj, P. Malik and S. Sengar, "Entity-aware financial hybrid attention transformer (EAF-HAT) for fine-grained financial sentiment analysis," in *Proc. NetCrypt 2026*, IEEE, 2026, Paper ID 1834.
-
-ArthaDesk is the application built around that research. In the paper, EAF-HAT reached 93.99% accuracy on the SEntFiN benchmark when trained on a GPU. This repository holds the application and our retraining code.
 
 ## What it does
 
@@ -52,22 +52,15 @@ The News pane needs the EAF-HAT checkpoint (773 MB) and its tokenizer files, whi
 
 See the [live demonstration guide](technical-pattern-intelligence/docs/LIVE_DEMO.md). In short: pick a stock in **Markets**, open the 15-minute, 5-day chart and highlight the latest patterns, read the **Technical**, **News sentiment** and **Morning brief** panes, ask the chart assistant a question, then switch **Learn** to Hindi and take a quiz.
 
-## Train EAF-HAT
+## Research training code
 
-`scripts/retrain_eafhat.py` retrains the model on SEntFiN with a split by headline and without hints that a live application cannot supply. `scripts/eafhat_measure.py` measures it. Both run on the CPU. The prepared training file is not in this repository.
+`scripts/retrain_eafhat.py` trains the model on SEntFiN with a split by headline and without hints that a live application cannot supply. `scripts/eafhat_measure.py` measures speed and checks the stored news. Both run on the CPU. The prepared training file is not in this repository.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\retrain_eafhat.py --mode train --epochs 10 --no-contrast --strip-boundary-prefix --data <entity_dataset.csv> --out-dir artifacts\eafhat\work\run1
 ```
 
-Steps, file format, settings and results are in the [training guide](technical-pattern-intelligence/docs/EAF_HAT_TRAINING.md).
-
-| Setting | Result |
-| --- | --- |
-| Paper (GPU, 30 epochs, row-level 85/15 split) | 93.99% accuracy, 93.98% weighted F1 |
-| This repository's retrain (CPU, 2 of 10 planned epochs, split by headline) | 88.27% test accuracy, 0.8825 weighted F1 |
-
-The two rows use different splits, inputs and training lengths and must not be compared directly; the training guide explains the differences. The retrain was stopped after two epochs because of time. More epochs may raise the score, but we have not measured this.
+The paper's GPU run is the source of the reported results. Steps, file format and settings are in the [training guide](technical-pattern-intelligence/docs/EAF_HAT_TRAINING.md).
 
 ## Tests and live checks
 

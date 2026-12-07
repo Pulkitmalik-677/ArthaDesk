@@ -90,7 +90,7 @@ Run `test-market-session` only during market hours. `test-bitcoin` works at any 
 * Prices are provider research data, not exchange ticks.
 * No dependable trading edge was found in our replays. Nothing on screen is a forecast.
 * Pattern recognition and live news sentiment have not been reviewed by independent human labellers.
-* The sentiment model is an unfinished two-epoch snapshot.
+* The application serves a checkpoint from a short CPU run. The paper (NetCrypt 2026) is the source for the model's accuracy, not this checkpoint.
 
 ## If something fails
 

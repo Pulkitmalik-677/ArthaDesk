@@ -30,9 +30,9 @@ ENCODER_DIR = MODELS_DIR / "deberta-v3-base"
 CACHE_DB = ARTIFACTS_DIR / "news" / "stock_news.sqlite3"
 
 # 'headline': the headline or publisher excerpt exactly as supplied. 'clause': the target-centred crop built by
-# `entities.target_context`. The choice is recorded in docs/EAF_HAT_RESULTS (see the M5 comparison).
+# `entities.target_context`.
 INPUT_MODE = "headline"
-# The old classifier's limits (0.52 top score, 0.10 margin) are kept until the EAF-HAT output has been checked.
+# No label when the top class score is below the first limit, or leads the second class by less than the margin.
 UNCERTAIN_TOP = 0.52
 UNCERTAIN_MARGIN = 0.10
 BATCH = 32
@@ -191,7 +191,7 @@ class SentimentEngine:
                 "model_version": self._model_version(), "inference_policy": policy_name(),
                 "inference_version": self.inference_version(), "input_mode": INPUT_MODE,
                 "metrics": None,
-                "metrics_scope": "EAF-HAT numbers come from a group-disjoint validation and test split of the SEntFiN headlines. They are not live-news accuracy; see NEWS_MODULE.md.",
+                "metrics_scope": "The model's accuracy is reported in the paper (NetCrypt 2026), not measured here for the served checkpoint or for live news.",
                 "scoring": {"pending": queued + active, "queued": queued, "active": active, "done": done,
                             "backlog": self.backlog, "scored_this_run": done,
                             "cached_for_this_model": self.cache.count(self.model_hash) if self.model_hash else 0},

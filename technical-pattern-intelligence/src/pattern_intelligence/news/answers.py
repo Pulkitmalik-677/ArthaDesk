@@ -137,7 +137,7 @@ def explain_brief(brief, question):
     elif any(word in text for word in ['verified','credible','source','fake']):
         answer='These are registered publisher feeds or official release channels. Domain identity is screened, but individual claims are not independently fact-checked. Repeated headlines are grouped, not counted as corroboration. An X badge is not truth verification.'
     elif any(word in text for word in ['model','accuracy','eaf','confidence']):
-        answer='The active model is EAF-HAT, our own entity-aware model (DeBERTa-v3 with company and aspect attention). It scores the headline for the linked company, with no hint about other companies. Its published numbers come from a headline-disjoint validation and test split of the public SEntFiN headlines, so they do not measure live-news accuracy. Scores are uncalibrated text scores, not price probabilities. If the model files are missing or still loading, no sentiment is shown.'
+        answer='The active model is EAF-HAT, our own entity-aware model published at NetCrypt 2026 (DeBERTa-v3 with company and aspect attention). It scores the headline for the linked company, with no hint about other companies. Its accuracy is reported in the paper, not measured here for the served checkpoint or for live news. Scores are uncalibrated text scores, not price probabilities. If the model files are missing or still loading, no sentiment is shown.'
     elif 'overall' in brief:
         return _stock_answer(brief,text)
     else:

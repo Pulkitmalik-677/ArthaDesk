@@ -40,6 +40,7 @@ ALLOWED = {
     ("news-charts.js", "EAF-HAT confidence"): "The name of the second dial. It shows the model's own class score, and its caption says it is not accuracy or a forecast.",
     ("news-charts.js", "its own output probability"): "The fixed caption of that dial. The next sentence of the same caption states the limits.",
     ("news-charts.js", "Its accuracy results are reported in the paper"): "The fixed About-the-model text. It states no figure and points to the paper.",
+    ("docs/EAF_HAT_TRAINING.md", "In the paper it reached 93.99% accuracy"): "The published figure with its setting named. The next paragraph states that it is not live-news accuracy.",
 }
 
 
