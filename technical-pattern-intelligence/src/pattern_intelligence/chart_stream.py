@@ -59,8 +59,20 @@ class ChartSubscription:
                 "interval": self.interval, "seconds": self.seconds}
 
 
+# The only names this local app answers to. A request chooses its own Host header, so it is checked against this list.
+LOOPBACK_HOST = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::([0-9]{1,5}))?", re.I)
+
+
+def allowed_host(host, port=None):
+    """True for a loopback name carrying the server's own port (the port comes from the socket, not the request)."""
+    match = LOOPBACK_HOST.fullmatch(host or "")
+    return bool(match) and (port is None or int(match[1] or 80) == port)
+
+
 def allowed_origin(origin, host):
     # Browser cross-origin access is denied. CLI clients may omit Origin.
+    if not allowed_host(host):
+        return False
     if origin is None:
         return True
     try:
@@ -70,6 +82,29 @@ def allowed_origin(origin, host):
     return (parsed.scheme in {"http", "https"} and parsed.netloc == host
             and not parsed.username and not parsed.password
             and parsed.path in {"", "/"} and not parsed.query and not parsed.fragment)
+
+
+class LoopbackOnly:
+    """Reject every page, asset, API call and WebSocket whose Host is not this server's loopback address."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            hosts = [value.decode("latin-1") for name, value in scope.get("headers", []) if name == b"host"]
+            port = (scope.get("server") or (None, None))[1]
+            if len(hosts) != 1 or not allowed_host(hosts[0], port):
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                    return
+                body = b'{"detail":"Open the app at its own local address."}'
+                await send({"type": "http.response.start", "status": 403,
+                            "headers": [(b"content-type", b"application/json"), (b"cache-control", b"no-store"),
+                                        (b"content-length", str(len(body)).encode())]})
+                await send({"type": "http.response.body", "body": body})
+                return
+        await self.app(scope, receive, send)
 
 
 @dataclass

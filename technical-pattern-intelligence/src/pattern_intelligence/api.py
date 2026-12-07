@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .service import PatternIntelligenceService
 from .settings import PROJECT_ROOT
-from .chart_stream import ChartHub, ChartSubscription, PROTOCOL, allowed_origin, utc_now
+from .chart_stream import ChartHub, ChartSubscription, LoopbackOnly, PROTOCOL, allowed_origin, utc_now
 from .request_limits import RequestBudget, validate_public_scope
 from .news.service import NewsService
 from .market_board import MarketBoard,DEFAULT_BOARD
@@ -74,6 +74,9 @@ async def prevent_stale_workspace(request, call_next):
     # Local research UI/data must not silently reuse a previous code version.
     response.headers['Cache-Control'] = 'no-store'
     return response
+
+
+app.add_middleware(LoopbackOnly)  # added last, so it runs first: HTTP, static files and WebSockets
 
 
 class ScanRequest(BaseModel):

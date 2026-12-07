@@ -82,3 +82,70 @@ def test_distinct_channel_capacity_and_closed_hub_reject_subscriptions():
         await hub.close()
         with pytest.raises(RuntimeError):await hub.subscribe(ChartSubscription.parse('RELIANCE.NS',{}))
     asyncio.run(run())
+
+
+# --- the app answers only to its own loopback address ---------------------------------------------
+def _call(app, kind, path, host=None, origin=None, port=8037):
+    """One ASGI request. Returns the first message the app sends."""
+    headers = [(b"host", host.encode())] if host is not None else []
+    if origin is not None:
+        headers.append((b"origin", origin.encode()))
+    scope = {"type": kind, "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET", "path": path,
+             "raw_path": path.encode(), "query_string": b"", "headers": headers, "client": ("127.0.0.1", 1234),
+             "server": ("127.0.0.1", port), "scheme": "ws" if kind == "websocket" else "http", "subprotocols": []}
+    sent = []
+
+    async def run():
+        done, first = asyncio.Event(), [True]
+
+        async def receive():
+            if first[0]:
+                first[0] = False
+                return {"type": "websocket.connect"} if kind == "websocket" else {"type": "http.request", "body": b""}
+            await done.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+            if message["type"] != "http.response.start" and not message.get("more_body"):
+                done.set()
+        await app(scope, receive, send)
+    asyncio.run(run())
+    return sent[0]
+
+
+@pytest.mark.parametrize("path", ["/", "/assets/news-view.js", "/health", "/api/chat/status", "/api/news/sources"])
+def test_a_hostile_host_is_rejected_on_every_route_with_or_without_an_origin(path):
+    from pattern_intelligence import api
+    for host, origin in [("evil.test:8037", None), ("evil.test:8037", "http://evil.test:8037"),
+                         ("127.0.0.1.evil.test:8037", None), ("127.0.0.1:9999", None), (None, None)]:
+        assert _call(api.app, "http", path, host, origin)["status"] == 403, (host, origin)
+
+
+def test_a_hostile_websocket_is_closed_before_it_is_accepted():
+    from pattern_intelligence import api
+    for host, origin in [("evil.test:8037", "http://evil.test:8037"), ("evil.test:8037", None)]:
+        assert _call(api.app, "websocket", "/ws/chart/INFY.NS", host, origin) == {"type": "websocket.close", "code": 1008}
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:8037", "localhost:8037", "[::1]:8037"])
+def test_local_browser_and_command_line_requests_still_work(host):
+    from pattern_intelligence import api
+    assert _call(api.app, "http", "/", host)["status"] == 200
+    assert _call(api.app, "http", "/assets/news-view.js", host, "http://" + host)["status"] == 200
+    assert _call(api.app, "http", "/api/chat/status", host, "http://" + host)["status"] == 200
+
+
+def test_a_local_websocket_reaches_the_app():
+    from pattern_intelligence.chart_stream import LoopbackOnly
+
+    async def inner(scope, receive, send):
+        await send({"type": "websocket.accept"})
+    assert _call(LoopbackOnly(inner), "websocket", "/ws/chart/INFY.NS", "localhost:8037") == {"type": "websocket.accept"}
+
+
+def test_a_matching_hostile_origin_and_host_are_not_an_allowed_origin():
+    assert not allowed_origin('http://evil.test:8037', 'evil.test:8037')
+    assert not allowed_origin(None, 'evil.test:8037')
+    assert allowed_origin('http://localhost:8037', 'localhost:8037')
+
