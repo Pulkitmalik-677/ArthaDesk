@@ -88,6 +88,10 @@ With the server running: `test-market-session` (during NSE hours), `test-live-pa
 * This is a student project and a prototype. It is not investment advice and is not connected to any broker.
 * The model has not been tested on live Indian news with human labels.
 
+## Project documents
+
+The final report, the final presentation, the research paper and the dataset note are in [`project-documents/`](project-documents/). The code for the evaluation is tag `arthadesk-submission` (commit `d15147786d8723605a0e1967ae0955fb656deac4`).
+
 ## Licence
 
 This is an academic capstone project. A licence has not been chosen yet. Third-party components keep their own licences (for example Lightweight Charts, Apache-2.0).
