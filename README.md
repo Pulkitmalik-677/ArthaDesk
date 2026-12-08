@@ -21,7 +21,7 @@ ArthaDesk is the application built around that research. It serves a checkpoint 
 | Sanskar Sengar | E23CSEU0667 |
 | Ansh Sindhu | E23CSEU0682 |
 
-**Mentor:** Richa Sharma, School of CSET, Bennett University
+**Mentor:** Dr. Richa Sharma, School of CSET, Bennett University
 
 ## What it does
 
