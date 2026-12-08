@@ -6,7 +6,8 @@ import contextlib
 import json
 
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -176,7 +177,6 @@ def dashboard() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
 
 
-@app.get("/api/chart/{symbol}")
 def chart(
     symbol: str,
     period: str = Query(default="2y", pattern=r"^(max|[0-9]+(d|mo|y))$"),
@@ -193,6 +193,18 @@ def chart(
         raise HTTPException(status_code=503, detail=str(error)) from error
     except Exception as error:
         raise HTTPException(status_code=502, detail="Market-data retrieval or analysis failed. Try again later.") from error
+
+
+@app.get("/api/chart/{symbol}")
+def chart_route(
+    symbol: str,
+    period: str = Query(default="2y", pattern=r"^(max|[0-9]+(d|mo|y))$"),
+    interval: str = Query(default="1d"),
+) -> Response:
+    # A 2-year reply is about 17 MB. It is already plain JSON data, so encode it once instead of copying it first.
+    body = json.dumps(chart(symbol, period, interval), default=jsonable_encoder, ensure_ascii=False, allow_nan=False,
+                      separators=(",", ":"))
+    return Response(body.encode("utf-8"), media_type="application/json")
 
 
 @app.get("/api/model-status")

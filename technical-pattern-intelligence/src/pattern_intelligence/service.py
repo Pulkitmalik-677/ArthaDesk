@@ -39,6 +39,10 @@ from .analysis_work import AnalysisWork
 from .recognition_policy import recognition_policy
 
 
+# One 2-year daily scan holds about 23 MB. Eight lets a few instruments be viewed in turn without scanning again.
+SCAN_CACHE_SIZE = 8
+
+
 class PatternIntelligenceService:
     """Live, cache-first market-pattern service with a focused default presentation."""
 
@@ -263,7 +267,7 @@ class PatternIntelligenceService:
                     self._prefix_generations.pop(oldest)
             self._scan_cache[cache_key] = result
             self._scan_cache.move_to_end(cache_key)
-            while len(self._scan_cache) > 2:
+            while len(self._scan_cache) > SCAN_CACHE_SIZE:
                 self._scan_cache.popitem(last=False)
         return result
 
