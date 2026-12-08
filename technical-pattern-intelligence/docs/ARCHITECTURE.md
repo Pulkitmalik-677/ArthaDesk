@@ -41,7 +41,7 @@ The assistant answers from a frozen snapshot of what is on the screen and cites 
 
 ## News
 
-1. `news/feeds.py` reads a fixed list of publisher and regulator feeds. It does not scrape full articles.
+1. `news/feeds.py` reads a fixed list of publisher and regulator feeds. It does not scrape full articles. When the company on screen has fewer than 3 clear stories, `news/search.py` also asks Google News for that company's name, at most once in 30 minutes. It keeps headlines and links only, names the publisher, and skips publishers excluded for their terms. `ARTHADESK_NEWS_SEARCH=off` turns it off.
 2. Each story version is stored with the time it was first seen, in a local SQLite file.
 3. `news/entities.py` links stories to the supported companies.
 4. EAF-HAT scores the tone of each story for each linked company. See [the training guide](EAF_HAT_TRAINING.md).

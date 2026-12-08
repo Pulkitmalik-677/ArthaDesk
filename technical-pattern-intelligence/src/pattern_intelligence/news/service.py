@@ -7,6 +7,7 @@ from datetime import datetime,timezone,timedelta
 import hashlib
 import json
 import math
+import os
 import re
 from threading import Lock,Thread
 from collections import OrderedDict
@@ -18,10 +19,10 @@ from .feeds import fetch_feed
 from .store import NewsStore,STORED_LIMIT
 from .sentiment import SentimentEngine
 from .entities import ENTITIES,LINK_POLICY,link_entities,resolve_query
-from . import social
+from . import search,social
 from ..settings import ARTIFACTS_DIR
 from ..news_contract import NewsEvidence
-from .stock import analyse_stock
+from .stock import analyse_stock,MINIMUM_PAIRS
 from .insights import assess_relevance
 from .answers import explain_brief
 
@@ -51,7 +52,7 @@ class NewsService:
         self.sentiment=sentiment or SentimentEngine(cache_db=self.store.path)
         self.fetcher=fetcher or fetch_feed
         self.network_enabled=network_enabled
-        self._lock=Lock()
+        self._lock=Lock();self._search_lock=Lock()
         self._snapshots=OrderedDict();self._snapshot_lock=Lock()
 
     def sources(self,articles=None):
@@ -86,7 +87,7 @@ class NewsService:
             now=datetime.now(timezone.utc)
             due=[]
             for source in registry():
-                if not source.enabled:continue
+                if not source.enabled or source.kind=='news_search':continue  # the search runs per company, not on a timer
                 state=self.store.state(source.id)
                 last=state.get('last_attempt_at_utc')
                 if state.get('reader_version')==2 and last and (now-datetime.fromisoformat(last)).total_seconds()<120:continue
@@ -329,11 +330,41 @@ class NewsService:
             self._snapshots.move_to_end(result['brief_id'])
             while len(self._snapshots)>24:self._snapshots.popitem(last=False)
 
+    def _search_if_thin(self,symbol,result):
+        """Search by company name when its scored stories are too few. True when new stories were saved."""
+        if not self.network_enabled or symbol not in ENTITIES:return False
+        if os.environ.get('ARTHADESK_NEWS_SEARCH','').strip().lower() in {'off','0','false'}:return False
+        # Wait until the model has read what is already here, or every company would look thin.
+        if getattr(self.sentiment,'state',None)!='ready' or result['overall']['scored_stories']>=MINIMUM_PAIRS:return False
+        if any(story['stock_sentiment'].get('scoring_state')=='scoring' for story in result['stories']):return False
+        if not self._search_lock.acquire(blocking=False):return False
+        try:
+            key=search.SOURCE_ID+':'+symbol;now=datetime.now(timezone.utc)
+            last=self.store.state(key).get('last_attempt_at_utc')
+            if last and now-datetime.fromisoformat(last)<search.RETRY_AFTER:return False
+            state={'last_attempt_at_utc':now.isoformat()}
+            added=0
+            try:
+                found=search.search_company(symbol,self.fetcher)
+                have={search.headline_key(story['title']) for story in result['stories']}  # keep the publisher feed's own copy
+                for source,story in found:
+                    if search.headline_key(story['title']) not in have:added+=self.store.save(source,[story])['new_versions']
+                state.update(status='retrieved',last_success_at_utc=now.isoformat(),received_items=len(found))
+            except Exception as error:
+                state.update(status='unavailable',error_kind=type(error).__name__)
+            self.store.set_state(key,state)
+            self.store.set_state(search.SOURCE_ID,{**state,'last_symbol':symbol})
+            return added>0
+        finally:self._search_lock.release()
+
     def stock_brief(self,symbol,refresh=True,remember=True,score_wait=None):
         symbol=resolve_query(symbol)
         if symbol=='ALL':raise ValueError('Choose a stock or index for its news sentiment.')
         brief=self.brief(symbol,refresh=refresh,remember=remember,score_wait=score_wait)
         result=analyse_stock(brief)
+        if refresh and self._search_if_thin(symbol,result):
+            brief=self.brief(symbol,refresh=False,remember=remember,score_wait=score_wait)
+            result=analyse_stock(brief)
         result.update({'model':brief['model'],'sources':brief['sources'],'coverage':brief['coverage'],
                        'query_coverage':brief['query_coverage'],'technical_news_fusion':brief['technical_news_fusion'],
                        'entity_link_policy':brief['entity_link_policy']})

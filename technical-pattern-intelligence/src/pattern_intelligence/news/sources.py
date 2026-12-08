@@ -32,6 +32,9 @@ SOURCES = (
     Source("rbi","Reserve Bank of India","https://www.rbi.org.in/pressreleases_rss.xml",("rbi.org.in",),"official_release"),
     Source("sebi","SEBI","https://www.sebi.gov.in/sebirss.xml",("sebi.gov.in",),"official_release"),
     Source("cnbc","CNBC · Global context","https://www.cnbc.com/id/100003114/device/rss/rss.html",("cnbc.com",)),
+    Source("google_news","Google News · company search","https://news.google.com/rss/search",("news.google.com",),"news_search",
+           reason="Searched by company name only when the publisher feeds hold fewer than three clear stories for the company on screen. "
+                  "Google offers this feed for personal, non-commercial reading."),
     Source("economic_times","The Economic Times","https://economictimes.indiatimes.com/rss.cms",("economictimes.indiatimes.com",),enabled=False,
            access="permission_required",reason="Publisher terms restrict aggregation; disabled pending permission/licensing review."),
     Source("reuters","Reuters","https://www.reutersagency.com/",("reuters.com",),enabled=False,access="licensed_connector_required",
